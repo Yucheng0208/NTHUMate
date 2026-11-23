@@ -129,6 +129,8 @@ struct SettingsScreen: View {
                         "When on, original sources are always tried first and NTHUMods is only a fallback, plus the features only it provides."))
             }
 
+            LaunchSettingsSection()
+
             MenuBarSettingsSection()
 
             Section(tr("桌面小工具", "Desktop widgets")) {

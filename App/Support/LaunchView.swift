@@ -24,7 +24,10 @@ struct LaunchGate<Content: View>: View {
         }
         // Hide the window toolbar (title, sidebar and + buttons) while the animation plays.
         .toolbar(showLaunch ? .hidden : .visible, for: .windowToolbar)
-        .onAppear { started = Date() }
+        .onAppear {
+            started = Date()
+            if model.launchFinished { showLaunch = false }
+        }
         .onChange(of: model.launchFinished) { _, done in if done { finish() } }
         .task {
             try? await Task.sleep(nanoseconds: UInt64(maximum * 1_000_000_000))

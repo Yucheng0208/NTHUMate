@@ -32,8 +32,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var scheduleLoading = false
     @Published var scheduleError: String?
 
-    /// Venue the map should focus on when it next appears (set from nthumods://map?venue=…).
+    /// Venue the map should focus on when it next appears (set from nthumate://map?venue=…).
     @Published var pendingMapVenue: String?
+
+    /// Page requested by a widget tap or link; the main window applies it whenever it appears.
+    @Published var requestedRoute: URL?
+
+    /// The app's single model, so non-view code (URL routing) can reach it.
+    static weak var current: AppModel?
 
     /// Current time, updated every 30 seconds; drives the menu bar label.
     @Published private(set) var clock = Date()
@@ -48,6 +54,7 @@ final class AppModel: ObservableObject {
             clockTimer = timer
         }
         SharedStorage.markAppLaunched()
+        defer { AppModel.current = self }
         settings = SharedStorage.loadSettings()
         semesters = SharedStorage.loadSemesters()
         selections = SharedStorage.loadSelections()
@@ -95,6 +102,15 @@ final class AppModel: ObservableObject {
         launchDone.insert(key)
         launchProgress = Double(launchDone.count) / Double(launchSteps.count)
         launchStep = next
+    }
+
+    private var didBootstrap = false
+
+    /// First load; safe to call from both the main window and the menu bar icon.
+    func bootstrapOnce() async {
+        guard !didBootstrap else { return }
+        didBootstrap = true
+        await bootstrap()
     }
 
     func bootstrap() async {

@@ -244,6 +244,39 @@ struct AnnouncementSource: Codable, Hashable, Identifiable {
     let department: String
 }
 
+extension AnnouncementSource {
+    static let colleges = ["電機資訊學院", "生命科學暨醫學院", "人文社會學院", "竹師教育學院", "科技管理學院", "半導體研究學院",
+                           "原子科學院", "藝術學院", "清華學院", "工學院", "理學院"]
+
+    /// 系所／學院 (academic unit) as opposed to a school office (處、室、中心).
+    var isAcademic: Bool { Self.isAcademic(department) }
+
+    static func isAcademic(_ dept: String) -> Bool {
+        let academicMarks = ["學系", "研究所", "學位學程", "學士班", "專班", "博士班", "碩士", "學院"]
+        let officeMarks = ["處", "室", "會", "公佈欄", "總中心"]
+        if colleges.contains(where: { dept.hasPrefix($0) }) || dept.hasPrefix("合校停招系所") { return true }
+        if officeMarks.contains(where: { dept.hasPrefix(String($0)) || dept.contains("教務處") || dept.contains("學務處") || dept.contains("總務處") }) {
+            // Degree programmes run by the 教務處 still count as academic.
+            return ["學位學程", "博士", "碩士"].contains(where: dept.contains)
+        }
+        return academicMarks.contains(where: dept.contains)
+    }
+
+    /// "工學院工業工程與工程管理學系" → ("工學院", "工業工程與工程管理學系").
+    static func split(_ dept: String) -> (college: String, unit: String) {
+        if let c = colleges.first(where: { dept.hasPrefix($0) }) {
+            let rest = String(dept.dropFirst(c.count)).trimmingCharacters(in: .whitespaces)
+            return (c, rest.isEmpty ? c : rest)
+        }
+        if dept.hasPrefix("合校停招系所聯合辦事處（教務處支援）") {
+            let rest = String(dept.dropFirst("合校停招系所聯合辦事處（教務處支援）".count))
+            return ("合校停招系所", rest.isEmpty ? "聯合辦事處" : rest)
+        }
+        if dept.hasPrefix("教務處") { return ("教務處學位學程", String(dept.dropFirst(3))) }
+        return (tr("其他", "Other"), dept)
+    }
+}
+
 struct AnnouncementArticle: Codable, Hashable, Identifiable {
     let title: String
     let link: String

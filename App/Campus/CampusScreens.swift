@@ -142,25 +142,27 @@ struct LibraryScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 14, alignment: .top)], alignment: .leading, spacing: 14) {
-                    if grouping == .branch {
+                LibraryBookingCard().padding([.horizontal, .top])
+                if grouping == .branch {
+                    // Each branch: a header, then one small block per space type (研究小間, 討論室, 聆賞席…).
+                    VStack(alignment: .leading, spacing: 22) {
                         ForEach(LibraryZone.Branch.allCases) { branch in
                             let list = zones.filter { $0.branch == branch }
-                            if !list.isEmpty {
-                                LibraryBranchCard(title: branch.name, icon: branch == .moonlight ? "moon.stars" : "books.vertical",
-                                                  status: branch.openStatus(), zones: list, showBranch: false)
-                            }
+                            if !list.isEmpty { LibraryBranchSection(branch: branch, zones: list) }
                         }
-                    } else {
+                    }
+                    .padding()
+                } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 14, alignment: .top)], alignment: .leading, spacing: 14) {
                         ForEach(LibraryZone.Category.allCases, id: \.self) { cat in
                             let list = zones.filter { $0.category == cat }
                             if !list.isEmpty {
                                 LibraryBranchCard(title: cat.name, icon: cat.icon, status: nil, zones: list, showBranch: true)
                             }
                         }
-                    }
                 }
                 .padding()
+                }
                 HStack {
                     Link(tr("前往圖書館空間預約系統", "Open the library booking system"), destination: URL(string: "https://libsms.lib.nthu.edu.tw")!)
                     Spacer()
@@ -198,6 +200,44 @@ struct LibraryScreen: View {
             .navigationTitle(tr("圖書館即時座位", "Library Seats"))
             .sourceFooter(.library)
             .polling(every: 30) { await campus.refreshLibrary() }
+        }
+    }
+}
+
+/// One library branch: header with opening status and totals, then a grid of space-type blocks.
+struct LibraryBranchSection: View {
+    @EnvironmentObject private var model: AppModel
+    let branch: LibraryZone.Branch
+    let zones: [LibraryZone]
+
+    var body: some View {
+        let status = branch.openStatus()
+        let seats = zones.filter { !$0.isRooms }.reduce(0) { $0 + $1.count }
+        let rooms = zones.filter { $0.isRooms }.reduce(0) { $0 + $1.count }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: branch == .moonlight ? "moon.stars" : "books.vertical").foregroundStyle(model.theme.accent)
+                Text(branch.name).font(.title3.weight(.semibold))
+                Text(status.text).font(.caption.weight(.medium))
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background((status.open ? Color.green : Color.secondary).opacity(0.14), in: Capsule())
+                    .foregroundStyle(status.open ? .green : .secondary)
+                Spacer()
+                if zones.contains(where: { !$0.isRooms }) {
+                    Text(tr("空座位 \(seats)", "\(seats) seats free")).font(.callout.weight(.semibold)).monospacedDigit()
+                }
+                if zones.contains(where: { $0.isRooms }) {
+                    Text(tr("可預約 \(rooms) 間", "\(rooms) rooms free")).font(.callout.weight(.semibold)).monospacedDigit()
+                }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
+                ForEach(LibraryZone.Category.allCases, id: \.self) { cat in
+                    let list = zones.filter { $0.category == cat }
+                    if !list.isEmpty {
+                        LibraryBranchCard(title: cat.name, icon: cat.icon, status: nil, zones: list, showBranch: false)
+                    }
+                }
+            }
         }
     }
 }
@@ -525,13 +565,36 @@ struct AnnouncementsScreen: View {
     @EnvironmentObject private var campus: CampusModel
     @State private var query = ""
     @State private var showSources = false
+    @AppStorage("announcements.scope") private var scope = Scope.all
+    /// A whole college ("工學院") or one unit ("工學院工業工程與工程管理學系").
+    @AppStorage("announcements.myDept") private var myDept = ""
+
+    enum Scope: String { case all, offices, departments, mine }
 
     private var lang: String { model.language == .zh ? "zh-tw" : "en" }
 
-    private var sources: [AnnouncementSource] { (campus.announcements?.sources ?? []).filter { $0.language == lang } }
+    private var allSources: [AnnouncementSource] { (campus.announcements?.sources ?? []).filter { $0.language == lang } }
+
+    /// Sources in the selected scope.
+    private var sources: [AnnouncementSource] {
+        switch scope {
+        case .all: return allSources
+        case .offices: return allSources.filter { !$0.isAcademic }
+        case .departments: return allSources.filter(\.isAcademic)
+        case .mine: return myDept.isEmpty ? [] : allSources.filter { $0.department == myDept || $0.department.hasPrefix(myDept) }
+        }
+    }
+
+    /// Academic units grouped by college, for the "my department" picker.
+    private var departmentTree: [(college: String, units: [String])] {
+        let depts = Set((campus.announcements?.sources ?? []).filter(\.isAcademic).map(\.department))
+        let grouped = Dictionary(grouping: depts, by: { AnnouncementSource.split($0).college })
+        return grouped.map { ($0.key, $0.value.sorted()) }.sorted { $0.college < $1.college }
+    }
 
     private var articles: [AnnouncementArticle] {
-        let followed = campus.followedSources
+        // "Followed sources" only applies to the 全部 view; the other scopes are filters of their own.
+        let followed = scope == .all ? campus.followedSources : []
         let ids = Set(sources.map(\.id))
         return (campus.announcements?.articles ?? [])
             .filter { a in a.sourceIds.contains { ids.contains($0) && (followed.isEmpty || followed.contains($0)) } }
@@ -561,8 +624,36 @@ struct AnnouncementsScreen: View {
             .overlay {
                 if campus.announcements == nil {
                     ContentUnavailableView(tr("載入中…", "Loading…"), systemImage: "megaphone", description: Text(campus.errors["announcements"] ?? ""))
+                } else if scope == .mine && myDept.isEmpty {
+                    ContentUnavailableView(tr("選擇你的系所", "Choose your department"), systemImage: "graduationcap",
+                                           description: Text(tr("用上方「我的系所」選單選擇系所或學院，之後就只會看到它的公告。", "Pick your department or college above to see only its announcements.")))
                 } else if articles.isEmpty {
                     ContentUnavailableView(tr("沒有公告", "No announcements"), systemImage: "megaphone")
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                WrappingFilterBar {
+                    FixedSegmented(selection: $scope, options: [(Scope.all, tr("全部", "All")), (.offices, tr("校務單位", "Offices")),
+                                                                (.departments, tr("系所", "Departments")), (.mine, tr("我的系所", "My department"))],
+                                   segmentWidth: 84)
+                    if scope == .mine || scope == .departments {
+                        Picker(tr("我的系所", "My department"), selection: $myDept) {
+                            Text(tr("請選擇", "Choose…")).tag("")
+                            ForEach(departmentTree, id: \.college) { group in
+                                Section(group.college) {
+                                    if AnnouncementSource.colleges.contains(group.college) {
+                                        Text(tr("\(group.college)（全院）", "\(group.college) (whole college)")).tag(group.college)
+                                    }
+                                    ForEach(group.units, id: \.self) { d in
+                                        Text(AnnouncementSource.split(d).unit).tag(d)
+                                    }
+                                }
+                            }
+                        }
+                        .frame(width: 280)
+                        .onChange(of: myDept) { _, v in if !v.isEmpty { scope = .mine } }
+                    }
+                    Text(tr("\(articles.count) 則", "\(articles.count) items")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .searchable(text: $query, prompt: tr("搜尋公告", "Search announcements"))

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Sections the user can show, hide and reorder in the menu bar panel.
 enum MenuBarSection: String, CaseIterable, Identifiable {
-    case classes, campusBus, gateBus, youbike, laundry, events, weather
+    case classes, campusBus, gateBus, youbike, laundry, libraryBooking, events, weather
     var id: String { rawValue }
 
     var title: String {
@@ -12,6 +12,7 @@ enum MenuBarSection: String, CaseIterable, Identifiable {
         case .gateBus: return tr("校門口公車（釘選）", "Gate buses (pinned)")
         case .youbike: return "YouBike"
         case .laundry: return tr("我的宿舍洗衣機", "My dorm laundry")
+        case .libraryBooking: return tr("圖書館預約倒數", "Library booking countdown")
         case .events: return tr("近期行事曆", "Upcoming events")
         case .weather: return tr("天氣", "Weather")
         }
@@ -24,6 +25,7 @@ enum MenuBarSection: String, CaseIterable, Identifiable {
         case .gateBus: return "bus.doubledecker"
         case .youbike: return "bicycle"
         case .laundry: return "washer"
+        case .libraryBooking: return "timer"
         case .events: return "calendar"
         case .weather: return "cloud.sun"
         }
@@ -47,6 +49,7 @@ enum MenuBarLabelMode: String, CaseIterable, Identifiable {
 /// MenuBarExtra label makes SwiftUI rebuild the status item in a tight loop.
 struct MenuBarLabel: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("bus.group") private var group = BusGroup.campus
     @AppStorage("bus.direction") private var direction = BusDirection.up
 
@@ -63,6 +66,7 @@ struct MenuBarLabel: View {
         }()
         HStack(spacing: 4) {
             // App logo as a template image, so it follows the light/dark menu bar.
+            let _ = { WindowOpener.openWindow = openWindow }()
             Image("MenuBarIcon").renderingMode(.template)
             if let text { Text(text) }
         }
@@ -109,8 +113,8 @@ struct MenuBarContentView: View {
                     Button(tr("自訂…", "Customize…")) { open("settings") }
                     Spacer()
                     Button(tr("開啟 NTHU Mate", "Open NTHU Mate")) { open(nil) }
-                    Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-                        .help(tr("結束", "Quit"))
+                    Button { DockController.quit() } label: { Label(tr("結束", "Quit"), systemImage: "power") }
+                        .help(tr("結束 NTHU Mate", "Quit NTHU Mate"))
                 }
                 .buttonStyle(.borderless)
             }
@@ -125,9 +129,8 @@ struct MenuBarContentView: View {
     }
 
     private func open(_ page: String?) {
-        openWindow(id: "main")
-        NSApp.activate(ignoringOtherApps: true)
-        if let page, let url = URL(string: "nthumate://\(page)") { NSWorkspace.shared.open(url) }
+        WindowOpener.openWindow = WindowOpener.openWindow ?? openWindow
+        WindowOpener.route(URL(string: "nthumate://\(page ?? "")")!)
     }
 
     @ViewBuilder
@@ -138,6 +141,7 @@ struct MenuBarContentView: View {
         case .gateBus: gateSection(now)
         case .youbike: bikeSection
         case .laundry: laundrySection(now)
+        case .libraryBooking: bookingSection(now)
         case .events: eventSection(now)
         case .weather: weatherSection
         }
@@ -261,6 +265,25 @@ struct MenuBarContentView: View {
                 }
             } else {
                 Text(tr("到「宿舍洗衣機」設定我的宿舍", "Set your dorm in Dorm Laundry")).font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func bookingSection(_ now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            header(.libraryBooking)
+            if let b = LibraryBookingStore.shared.current {
+                HStack {
+                    Text(b.space.isEmpty ? tr("圖書館空間", "Library space") : b.space).font(.callout).lineLimit(1)
+                    Spacer()
+                    Text(now >= b.start ? LibraryBooking.remainingText(b.remaining(at: now))
+                                        : tr("\(b.start.formatted(date: .omitted, time: .shortened)) 開始", "Starts \(b.start.formatted(date: .omitted, time: .shortened))"))
+                        .font(.callout.weight(.semibold)).monospacedDigit()
+                }
+                ProgressView(value: 1 - b.progress(at: now)).tint(model.theme.accent)
+            } else {
+                Button(tr("記錄圖書館預約…", "Record a library booking…")) { open("library") }.buttonStyle(.link).font(.callout)
             }
         }
     }

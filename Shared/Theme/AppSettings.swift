@@ -93,6 +93,10 @@ struct AppSettings: Codable, Equatable {
     var menuBarLabel: String = "classOrIcon"
     /// Hybrid mode: original sources are used directly; NTHUMods only for what has no other source.
     var useNTHUModsAPI: Bool = true
+    /// Closing the main window keeps the app in the menu bar (no Dock icon).
+    var keepInMenuBarOnClose: Bool = true
+    /// Launch straight into the menu bar without opening the main window.
+    var startInMenuBar: Bool = false
 
     init() {}
 
@@ -119,6 +123,8 @@ struct AppSettings: Codable, Equatable {
         menuBarSections = (try? c.decode([String].self, forKey: .menuBarSections)) ?? d.menuBarSections
         menuBarLabel = (try? c.decode(String.self, forKey: .menuBarLabel)) ?? d.menuBarLabel
         useNTHUModsAPI = (try? c.decode(Bool.self, forKey: .useNTHUModsAPI)) ?? d.useNTHUModsAPI
+        keepInMenuBarOnClose = (try? c.decode(Bool.self, forKey: .keepInMenuBarOnClose)) ?? d.keepInMenuBarOnClose
+        startInMenuBar = (try? c.decode(Bool.self, forKey: .startInMenuBar)) ?? d.startInMenuBar
     }
 
     var palette: [String] {

@@ -596,6 +596,35 @@ struct VenueCoursesScreen: View {
     @State private var loading = false
     @State private var detail: TimetableEntry?
 
+    @State private var expandedBuildings: Set<String> = []
+
+    private struct VenueGroup { let title: String; let prefix: String?; let rooms: [String] }
+
+    /// Buildings in campus-map order of name, "其他" last.
+    private var groupedVenues: [VenueGroup] {
+        let map = CampusMapData.shared
+        var groups: [String: (prefix: String?, rooms: [String])] = [:]
+        for room in filtered {
+            let b = map?.building(forVenue: room)
+            let title = b?.name(model.language) ?? tr("其他地點", "Other locations")
+            groups[title, default: (b?.prefix, [])].rooms.append(room)
+        }
+        let other = tr("其他地點", "Other locations")
+        return groups.map { VenueGroup(title: $0.key, prefix: $0.value.prefix, rooms: $0.value.rooms.sorted { $0.localizedStandardCompare($1) == .orderedAscending }) }
+            .sorted { a, b in
+                if a.title == other { return false }
+                if b.title == other { return true }
+                return a.title.localizedStandardCompare(b.title) == .orderedAscending
+            }
+    }
+
+    /// "DELTA台達210" shown as "210" under 台達館.
+    private func roomLabel(_ room: String, in group: VenueGroup) -> String {
+        guard let p = group.prefix, room.hasPrefix(p) else { return room }
+        let rest = room.dropFirst(p.count).trimmingCharacters(in: .whitespaces)
+        return rest.isEmpty ? room : rest
+    }
+
     private var filtered: [String] {
         let list = venues.sorted()
         return query.isEmpty ? list : list.filter { $0.localizedCaseInsensitiveContains(query) }
@@ -603,7 +632,28 @@ struct VenueCoursesScreen: View {
 
     var body: some View {
         MasterDetail(width: 250) {
-            List(filtered, id: \.self, selection: $selected) { Text($0).tag($0) }
+            List(selection: $selected) {
+                // Rooms grouped by building (台達館, 綜二館…), using the campus map's room codes.
+                ForEach(groupedVenues, id: \.title) { group in
+                    // Collapsed by default; expanded while searching or when it holds the selected room.
+                    Section(isExpanded: Binding(
+                        get: { !query.isEmpty || expandedBuildings.contains(group.title) || group.rooms.contains(selected ?? "") },
+                        set: { open in
+                            if open { expandedBuildings.insert(group.title) } else { expandedBuildings.remove(group.title) }
+                        })) {
+                        ForEach(group.rooms, id: \.self) { room in
+                            Text(roomLabel(room, in: group)).tag(room)
+                        }
+                    } header: {
+                        HStack {
+                            Text(group.title)
+                            Spacer()
+                            Text("\(group.rooms.count)").foregroundStyle(.secondary).monospacedDigit()
+                        }
+                    }
+                }
+            }
+                .listStyle(.sidebar)
                 .searchable(text: $query, prompt: tr("搜尋教室，如 台達 105", "Search rooms, e.g. DELTA 105"))
                 .overlay { if venues.isEmpty { ProgressView() } }
         } detail: {

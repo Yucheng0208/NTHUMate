@@ -11,6 +11,7 @@ struct CampusMapScreen: View {
     @State private var position: MapCameraPosition = .region(CampusMapScreen.campusRegion)
     @State private var courses: [CatalogCourse] = []
     @AppStorage("map.style") private var satellite = false
+    @AppStorage("map.mode3D") private var mode3D = false
     @AppStorage("map.showAll") private var showAllLabels = false
 
     private let data = CampusMapData.shared
@@ -34,7 +35,13 @@ struct CampusMapScreen: View {
                 sidebar.frame(width: 280)
                 Divider()
                 ZStack(alignment: .bottomLeading) {
-                    map
+                    if mode3D, let data {
+                        Campus3DView(data: data, selected: $selected, highlighted: todayBuildings,
+                                     accent: NSColor(model.theme.accent), monochrome: model.settings.monochrome,
+                                     labelLanguage: model.language)
+                    } else {
+                        map
+                    }
                     if let b = selected { infoCard(b).padding(12).frame(maxWidth: 380) }
                 }
             }
@@ -42,15 +49,19 @@ struct CampusMapScreen: View {
             .sourceFooter(.osm, .openCourseData, .nthusa)
             .safeAreaInset(edge: .top, spacing: 0) {
                 FilterBar {
-                    Picker("", selection: $satellite) {
-                        Text(tr("標準", "Standard")).tag(false)
-                        Text(tr("衛星", "Satellite")).tag(true)
+                    FixedSegmented(selection: $mode3D, options: [(false, tr("2D 地圖", "2D map")), (true, tr("3D 校園", "3D campus"))], segmentWidth: 90)
+                    if !mode3D {
+                        FixedSegmented(selection: $satellite, options: [(false, tr("標準", "Standard")), (true, tr("衛星", "Satellite"))], segmentWidth: 66)
+                        Toggle(tr("顯示所有建築名稱", "Label every building"), isOn: $showAllLabels).toggleStyle(.checkbox)
+                    } else {
+                        Text(tr("拖曳旋轉・捲動縮放・雙指平移・點建築查看", "Drag to rotate · scroll to zoom · two-finger pan · click a building"))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
-                    .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    Toggle(tr("顯示所有建築名稱", "Label every building"), isOn: $showAllLabels).toggleStyle(.checkbox)
-                    Button(tr("回到校本部", "Main campus")) { withAnimation { position = .region(Self.campusRegion) } }
-                    if let nanda = CampusMapData.extraPlaces.first {
-                        Button(tr("南大校區", "Nanda")) { focus(nanda) }
+                    if !mode3D {
+                        Button(tr("回到校本部", "Main campus")) { withAnimation { position = .region(Self.campusRegion) } }
+                        if let nanda = CampusMapData.extraPlaces.first {
+                            Button(tr("南大校區", "Nanda")) { focus(nanda) }
+                        }
                     }
                     Spacer()
                     Text("© OpenStreetMap contributors").font(.caption2).foregroundStyle(.secondary)

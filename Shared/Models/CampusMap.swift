@@ -15,6 +15,8 @@ struct CampusMapData: Decodable {
         let aliases: [String]
         /// [lat, lon] points.
         let footprint: [[Double]]
+        /// Metres; recorded in OpenStreetMap or estimated from floors / building type.
+        var height: Double? = nil
 
         var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
         var polygon: [CLLocationCoordinate2D] { footprint.compactMap { $0.count == 2 ? .init(latitude: $0[0], longitude: $0[1]) : nil } }
@@ -49,11 +51,11 @@ struct CampusMapData: Decodable {
     /// Places outside the main-campus data, with approximate coordinates.
     static let extraPlaces: [Building] = [
         Building(id: "nanda-campus", zh: "南大校區", en: "Nanda Campus", lat: 24.7944, lon: 120.9658, prefix: "Nanda南大",
-                 aliases: ["南大", "Nanda"], footprint: []),
+                 aliases: ["南大", "Nanda"], footprint: [], height: nil),
         Building(id: "north-gate", zh: "北校門", en: "North Main Gate", lat: 24.7966, lon: 120.9967, prefix: nil,
-                 aliases: ["校門口", "Main Gate"], footprint: []),
+                 aliases: ["校門口", "Main Gate"], footprint: [], height: nil),
         Building(id: "south-gate", zh: "南門", en: "South Gate", lat: 24.7861, lon: 120.9928, prefix: nil,
-                 aliases: ["南門停車場"], footprint: []),
+                 aliases: ["南門停車場"], footprint: [], height: nil),
     ]
 
     var allPlaces: [Building] { buildings + Self.extraPlaces }

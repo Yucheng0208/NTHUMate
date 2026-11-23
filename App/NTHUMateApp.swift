@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct NTHUMateApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
     @StateObject private var campus = CampusModel()
 
@@ -11,7 +12,7 @@ struct NTHUMateApp: App {
                 .environmentObject(model)
                 .environmentObject(campus)
                 .themed(model.settings)
-                .task { await model.bootstrap() }
+                .task { await model.bootstrapOnce() }
                 .frame(minWidth: 820, minHeight: 560)
                 // Widget / URL taps reuse the open window instead of spawning a new one.
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
@@ -37,7 +38,10 @@ struct NTHUMateApp: App {
                 .environmentObject(campus)
                 .themed(model.settings)
         } label: {
-            MenuBarLabel().environmentObject(model)
+            MenuBarLabel()
+                .environmentObject(model)
+                // Loads data even when the app starts in the menu bar without a window.
+                .task { await model.bootstrapOnce() }
         }
         .menuBarExtraStyle(.window)
 
@@ -131,7 +135,7 @@ enum SidebarItem: String, Hashable, CaseIterable, Identifiable {
 
     static let groups: [(title: String?, items: [SidebarItem])] = [
         (nil, [.timetable, .schedule]),
-        ("課程工具", [.courseSearch, .courseChanges, .insights, .modules, .venues, .community]),
+        ("課程工具", [.courseSearch, .courseChanges, .insights, .modules, .venues]),
         ("學業規劃", [.grades, .planner]),
         ("交通", [.bus, .transit, .youbike]),
         ("校園即時資訊", [.campus, .library, .sports, .laundry, .announcements, .dining]),
@@ -197,13 +201,25 @@ struct RootView: View {
             }
         }
         .background(model.theme.background ?? .clear)
-        .onOpenURL { url in
-            let host = (url.host ?? "").lowercased()
-            if host == "map", let v = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "venue" })?.value {
-                model.pendingMapVenue = v
-            }
-            selection = SidebarItem.allCases.first { $0.rawValue.lowercased() == host } ?? .timetable
+        // Apply a requested page after any state restoration (task runs once the window is on screen).
+        .task(id: model.requestedRoute) {
+            guard let url = model.requestedRoute else { return }
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            handle(url)
+            model.requestedRoute = nil
         }
+        .onOpenURL { url in handle(url) }
+    }
+
+    private func handle(_ url: URL) {
+        WindowOpener.pendingURL = nil
+        let host = (url.host ?? "").lowercased()
+        // "nthumate://" with no page just brings the window forward.
+        guard !host.isEmpty else { return }
+        if host == "map", let v = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "venue" })?.value {
+            model.pendingMapVenue = v
+        }
+        selection = SidebarItem.allCases.first { $0.rawValue.lowercased() == host } ?? .timetable
     }
 
     private func rows(_ items: [SidebarItem]) -> some View {
