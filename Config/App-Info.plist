@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AppGroupID</key>
+	<string>$(TeamIdentifierPrefix)nthumate.shared</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>NTHU Mate 會把你選擇的 Mac 行事曆顯示在「行事曆」與小工具中，不會上傳或修改你的事件。 NTHU Mate shows the calendars you choose in Schedule and widgets. Events are never uploaded or changed.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>NTHU Mate 會把你選擇的 Mac 行事曆顯示在「行事曆」中。 NTHU Mate shows the calendars you choose in Schedule.</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>zh-Hant</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.nthumate.desktop</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nthumate</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
