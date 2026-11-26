@@ -90,6 +90,7 @@ struct ScheduleWidget: Widget {
 @main
 struct NTHUMateWidgetBundle: WidgetBundle {
     var body: some Widget {
+        MyCampusWidget()
         BusWidget()
         TimetableWidget()
         CommuteWidget()

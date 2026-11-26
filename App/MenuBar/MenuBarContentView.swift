@@ -95,23 +95,52 @@ struct MenuBarContentView: View {
     @AppStorage("bus.group") private var group = BusGroup.campus
     @AppStorage("bus.direction") private var direction = BusDirection.up
     @AppStorage("laundry.myArea") private var myArea = ""
+    /// 自訂 mode: choose and reorder sections right in the panel.
+    @State private var editing = false
 
     private var sections: [MenuBarSection] { model.settings.menuBarSections.compactMap(MenuBarSection.init(rawValue:)) }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             VStack(alignment: .leading, spacing: 12) {
-                if sections.isEmpty {
-                    Text(tr("沒有顯示任何區塊，按「自訂」選擇要顯示的內容。", "No sections shown. Press Customize to choose some."))
-                        .font(.callout).foregroundStyle(.secondary)
-                }
-                ForEach(Array(sections.enumerated()), id: \.element) { i, section in
-                    if i > 0 { Divider() }
-                    view(for: section, now: ctx.date)
+                if editing {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(tr("自訂選單列面板", "Customize the panel"), systemImage: "slider.horizontal.3")
+                            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(tr("勾選要顯示的區塊，用箭頭調整順序。", "Tick the sections to show; use the arrows to reorder."))
+                            .font(.caption2).foregroundStyle(.secondary)
+                        MenuBarSectionRows()
+                        Picker(tr("選單列文字", "Menu bar text"), selection: $model.settings.menuBarLabel) {
+                            ForEach(MenuBarLabelMode.allCases) { Text($0.title).tag($0.rawValue) }
+                        }
+                        .font(.callout)
+                        HStack {
+                            Button(tr("恢復預設", "Restore defaults")) {
+                                model.settings.menuBarSections = AppSettings().menuBarSections
+                                model.settings.menuBarLabel = AppSettings().menuBarLabel
+                            }
+                            Spacer()
+                            Button(tr("更多設定…", "More settings…")) { open("settings") }
+                        }
+                        .buttonStyle(.borderless).font(.callout)
+                    }
+                } else {
+                    if sections.isEmpty {
+                        Text(tr("沒有顯示任何區塊，按「自訂」選擇要顯示的內容。", "No sections shown. Press Customize to choose some."))
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(sections.enumerated()), id: \.element) { i, section in
+                        if i > 0 { Divider() }
+                        view(for: section, now: ctx.date)
+                    }
                 }
                 Divider()
                 HStack {
-                    Button(tr("自訂…", "Customize…")) { open("settings") }
+                    if editing {
+                        Button(tr("完成", "Done")) { editing = false }.keyboardShortcut(.defaultAction)
+                    } else {
+                        Button(tr("自訂…", "Customize…")) { editing = true }
+                    }
                     Spacer()
                     Button(tr("開啟 NTHUMate", "Open NTHUMate")) { open(nil) }
                     Button { DockController.quit() } label: { Label(tr("結束", "Quit"), systemImage: "power") }
@@ -122,7 +151,8 @@ struct MenuBarContentView: View {
             .padding(14)
             .frame(width: 340)
         }
-        .task {
+        .task(id: sections) {
+            // Also runs when a section is switched on in 自訂, so its data is ready.
             if sections.contains(.laundry) { campus.laundry.start() }
             if sections.contains(.weather) && campus.weather.isEmpty { await campus.refreshWeather() }
             if sections.contains(.youbike) && model.bikeStations.isEmpty { await model.refreshBikes() }
@@ -340,31 +370,12 @@ struct MenuBarContentView: View {
 struct MenuBarSettingsSection: View {
     @EnvironmentObject private var model: AppModel
 
-    private var enabled: [MenuBarSection] { model.settings.menuBarSections.compactMap(MenuBarSection.init(rawValue:)) }
-    private var disabled: [MenuBarSection] { MenuBarSection.allCases.filter { !enabled.contains($0) } }
-
     var body: some View {
         Section {
             Picker(tr("選單列文字", "Menu bar text"), selection: $model.settings.menuBarLabel) {
                 ForEach(MenuBarLabelMode.allCases) { Text($0.title).tag($0.rawValue) }
             }
-            ForEach(Array(enabled.enumerated()), id: \.element) { i, s in
-                HStack {
-                    Toggle(isOn: Binding(get: { true }, set: { _ in model.settings.menuBarSections.removeAll { $0 == s.rawValue } })) {
-                        Label(s.title, systemImage: s.icon)
-                    }
-                    Spacer()
-                    Button { move(i, by: -1) } label: { Image(systemName: "chevron.up") }
-                        .buttonStyle(.borderless).disabled(i == 0).help(tr("上移", "Move up"))
-                    Button { move(i, by: 1) } label: { Image(systemName: "chevron.down") }
-                        .buttonStyle(.borderless).disabled(i == enabled.count - 1).help(tr("下移", "Move down"))
-                }
-            }
-            ForEach(disabled) { s in
-                Toggle(isOn: Binding(get: { false }, set: { _ in model.settings.menuBarSections.append(s.rawValue) })) {
-                    Label(s.title, systemImage: s.icon).foregroundStyle(.secondary)
-                }
-            }
+            MenuBarSectionRows()
             Button(tr("恢復預設", "Restore defaults")) {
                 model.settings.menuBarSections = AppSettings().menuBarSections
                 model.settings.menuBarLabel = AppSettings().menuBarLabel
@@ -373,6 +384,34 @@ struct MenuBarSettingsSection: View {
             Text(tr("選單列小工具", "Menu bar panel"))
         } footer: {
             Text(tr("勾選要顯示在螢幕上方選單列面板的區塊，用箭頭調整順序。", "Tick the sections to show in the menu bar panel and use the arrows to reorder them."))
+        }
+    }
+}
+
+/// Tick boxes and up/down arrows for the menu bar panel sections (used in the panel's 自訂 mode and in Settings).
+struct MenuBarSectionRows: View {
+    @EnvironmentObject private var model: AppModel
+
+    private var enabled: [MenuBarSection] { model.settings.menuBarSections.compactMap(MenuBarSection.init(rawValue:)) }
+    private var disabled: [MenuBarSection] { MenuBarSection.allCases.filter { !enabled.contains($0) } }
+
+    var body: some View {
+        ForEach(Array(enabled.enumerated()), id: \.element) { i, s in
+            HStack {
+                Toggle(isOn: Binding(get: { true }, set: { _ in model.settings.menuBarSections.removeAll { $0 == s.rawValue } })) {
+                    Label(s.title, systemImage: s.icon)
+                }
+                Spacer()
+                Button { move(i, by: -1) } label: { Image(systemName: "chevron.up") }
+                    .buttonStyle(.borderless).disabled(i == 0).help(tr("上移", "Move up"))
+                Button { move(i, by: 1) } label: { Image(systemName: "chevron.down") }
+                    .buttonStyle(.borderless).disabled(i == enabled.count - 1).help(tr("下移", "Move down"))
+            }
+        }
+        ForEach(disabled) { s in
+            Toggle(isOn: Binding(get: { false }, set: { _ in model.settings.menuBarSections.append(s.rawValue) })) {
+                Label(s.title, systemImage: s.icon).foregroundStyle(.secondary)
+            }
         }
     }
 
