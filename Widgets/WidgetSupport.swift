@@ -124,8 +124,8 @@ struct AppGroupNotice: View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: "exclamationmark.lock").font(.title3).foregroundStyle(.orange)
             Text(tr("小工具讀不到 App 資料", "Widget can't read app data")).font(.caption.weight(.semibold))
-            Text(tr("請開啟 NTHU Mate；若仍顯示此訊息，需在 Xcode 以 Apple ID 簽署 App。",
-                    "Open NTHU Mate. If this stays, sign the app with an Apple ID team in Xcode."))
+            Text(tr("請開啟 NTHUMate；若仍顯示此訊息，需在 Xcode 以 Apple ID 簽署 App。",
+                    "Open NTHUMate. If this stays, sign the app with an Apple ID team in Xcode."))
                 .font(.caption2).foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }

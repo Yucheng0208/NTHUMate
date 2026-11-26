@@ -9,6 +9,8 @@ struct ScheduleScreen: View {
     @State private var query = ""
     @State private var editing: SchoolEvent?
     @State private var creating = false
+    /// A timetable item (Group Meeting…) opened from 行事曆.
+    @State private var editingItem: CustomTimetableItem?
     @State private var pickingCalendars = false
     @State private var month = Date().campusStartOfDay
     @State private var selectedDay = Date().campusStartOfDay
@@ -22,7 +24,7 @@ struct ScheduleScreen: View {
         switch filter {
         case .all: list = model.allEvents
         case .school: list = model.visibleSchoolEvents
-        case .mine: list = model.customEvents
+        case .mine: list = model.customEvents + model.timetableEvents
         case .local: list = model.localEvents
         }
         if !query.isEmpty {
@@ -91,10 +93,18 @@ struct ScheduleScreen: View {
                     .help(tr("選項", "Options"))
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    ToolbarIconButton(title: tr("新增事件", "Add event"), systemImage: "plus") { creating = true }
+                    Menu {
+                        Button { creating = true } label: { Label(tr("新增事件", "Add event"), systemImage: "calendar.badge.plus") }
+                        Button { editingItem = .groupMeeting(semester: model.semesterID) } label: {
+                            Label(tr("新增 Group Meeting（每週）", "Add Group Meeting (weekly)"), systemImage: "person.3")
+                        }
+                    } label: { Label(tr("新增", "Add"), systemImage: "plus") }
+                    .labelStyle(.iconOnly)
+                    .help(tr("新增事件或 Group Meeting", "Add event or Group Meeting"))
                 }
             }
             .sheet(item: $editing) { EventEditor(event: $0) }
+            .sheet(item: $editingItem) { CustomItemEditor(item: $0) }
             .sheet(isPresented: $creating) { EventEditor(event: nil) }
             .sheet(isPresented: $pickingCalendars) { LocalCalendarPicker() }
         }
@@ -120,12 +130,20 @@ struct ScheduleScreen: View {
         }
     }
 
+    private func openEvent(_ event: SchoolEvent) {
+        if let id = event.timetableItemID { editingItem = model.customItems.first { $0.id == id } }
+        else if event.isCustom { editing = event }
+    }
+
     private func eventRow(_ event: SchoolEvent) -> some View {
         EventRow(event: event)
             .contentShape(Rectangle())
-            .onTapGesture { if event.isCustom { editing = event } }
+            .onTapGesture { openEvent(event) }
             .contextMenu {
-                if event.isCustom {
+                if let id = event.timetableItemID, let item = model.customItems.first(where: { $0.id == id }) {
+                    Button(tr("編輯（每次都會改）", "Edit (all occurrences)")) { editingItem = item }
+                    Button(tr("從課表與行事曆移除", "Remove from timetable and schedule"), role: .destructive) { model.deleteCustomItem(id) }
+                } else if event.isCustom {
                     Button(tr("編輯", "Edit")) { editing = event }
                     Button(tr("刪除", "Delete"), role: .destructive) { model.deleteEvent(event) }
                 } else {
@@ -226,7 +244,7 @@ struct MonthGrid: View {
     }
 
     private func color(for e: SchoolEvent) -> Color {
-        if e.isCustom || e.isLocal { return model.theme.color(e.colorHex ?? model.settings.accentHex) }
+        if e.hasOwnColor { return model.theme.color(e.colorHex ?? model.settings.resolvedAccentHex) }
         return model.theme.accent.opacity(0.6)
     }
 
@@ -285,7 +303,7 @@ struct EventRow: View {
             .foregroundStyle(isToday ? model.theme.accent : .primary)
 
             RoundedRectangle(cornerRadius: 2)
-                .fill(event.isCustom || event.isLocal ? model.theme.color(event.colorHex ?? model.settings.accentHex) : Color.secondary.opacity(0.4))
+                .fill(event.hasOwnColor ? model.theme.color(event.colorHex ?? model.settings.resolvedAccentHex) : Color.secondary.opacity(0.4))
                 .frame(width: 4)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -295,6 +313,7 @@ struct EventRow: View {
                         Text("\(event.startDate.formattedDay(language: model.language)) – \(event.endDate.formattedDay(language: model.language))")
                     }
                     if let m = event.startMinutes { Text(clockString(fromMinutes: m)) }
+                    if event.timetableItemID != nil { Text(tr("課表", "Timetable")).padding(.horizontal, 5).background(Color.secondary.opacity(0.15), in: Capsule()) }
                     if event.isCustom { Text(tr("我的", "Mine")).padding(.horizontal, 5).background(Color.secondary.opacity(0.15), in: Capsule()) }
                     if let cal = event.localCalendarName { Text(cal).padding(.horizontal, 5).background(Color.secondary.opacity(0.15), in: Capsule()) }
                     if isToday { Text(tr("今天", "Today")).foregroundStyle(model.theme.accent) }
@@ -345,7 +364,7 @@ struct EventEditor: View {
                 }
             }
             .onAppear {
-                color = model.theme.color(model.settings.accentHex)
+                color = model.theme.color(model.settings.resolvedAccentHex)
                 guard let event else { return }
                 title = event.title(model.language); note = event.note
                 start = event.startDate; end = event.endDate; multiDay = event.isMultiDay

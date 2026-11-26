@@ -108,7 +108,8 @@ struct TimetableWidgetView: View {
             if remaining.isEmpty {
                 Spacer()
                 if let next {
-                    Text(tr("今天的課結束了。下一堂：", "Done for today. Next: ")).font(.caption).foregroundStyle(.secondary)
+                    Text(today.isEmpty ? tr("今天沒有課。下一堂：", "No classes today. Next: ") : tr("今天的課程結束了，辛苦了！下一堂：", "All done today — well done! Next: "))
+                        .font(.caption).foregroundStyle(.secondary)
                     Text("\(dayPrefix(next.start))\(clockString(fromMinutes: next.entry.start)) \(next.entry.title)").font(.callout.weight(.medium)).lineLimit(1)
                 } else {
                     Text(tr("今天沒課", "No classes today")).font(.callout).foregroundStyle(.secondary)

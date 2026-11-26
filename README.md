@@ -1,10 +1,10 @@
-# NTHU Mate
+# NTHUMate
 
 [English](README.en.md) | 繁體中文
 
-NTHU Mate 是給國立清華大學學生使用的 macOS 校園 App。課表、校園公車、校門口公車、學校行事曆、圖書館座位、宿舍洗衣機等常用資訊整合在同一個視窗，並提供桌面小工具與選單列小工具，不用打開瀏覽器就能看到下一堂課與下一班車。
+NTHUMate 是給國立清華大學學生使用的 macOS 校園 App。課表、校園公車、校門口公車、學校行事曆、圖書館座位、宿舍洗衣機等常用資訊整合在同一個視窗，並提供桌面小工具與選單列小工具，不用打開瀏覽器就能看到下一堂課與下一班車。
 
-NTHU Mate 以 [NTHUMods](https://nthumods.com) 為基礎開發，是 NTHUMods 的 macOS 版本。本 App 不是清華大學官方軟體。
+NTHUMate 以 [NTHUMods](https://nthumods.com) 為基礎開發，是 NTHUMods 的 macOS 版本。本 App 不是清華大學官方軟體。
 
 - 專案首頁：[github.com/Yucheng0208/NTHUMate](https://github.com/Yucheng0208/NTHUMate)
 - 下載最新版本：[Releases](https://github.com/Yucheng0208/NTHUMate/releases)
@@ -32,7 +32,7 @@ NTHU Mate 以 [NTHUMods](https://nthumods.com) 為基礎開發，是 NTHUMods �
 
 ## 安裝
 
-1. 從 [Releases](https://github.com/Yucheng0208/NTHUMate/releases) 下載 `NTHU Mate.app`，拖曳到「應用程式」資料夾。
+1. 從 [Releases](https://github.com/Yucheng0208/NTHUMate/releases) 下載 `NTHUMate.app`，拖曳到「應用程式」資料夾。
 2. 第一次開啟時，若 macOS 提示無法驗證開發者，請在 Finder 對 App 按右鍵，選擇「打開」。
 3. App 開啟後會自動下載本學期課程、公車時刻表與學校行事曆。
 
@@ -90,7 +90,7 @@ NTHU Mate 以 [NTHUMods](https://nthumods.com) 為基礎開發，是 NTHUMods �
 
 ## 桌面小工具
 
-在桌面按右鍵，選擇「編輯小工具」，搜尋「NTHU Mate」即可加入。每種小工具都有小、中、大三種尺寸。
+在桌面按右鍵，選擇「編輯小工具」，搜尋「NTHUMate」即可加入。每種小工具都有小、中、大三種尺寸。
 
 | 小工具 | 內容 |
 | --- | --- |
@@ -104,7 +104,7 @@ NTHU Mate 以 [NTHUMods](https://nthumods.com) 為基礎開發，是 NTHUMods �
 
 ## 選單列小工具
 
-螢幕上方選單列會顯示 NTHU Mate 圖示，點一下即可查看。可在「外觀與設定 → 選單列小工具」中：
+螢幕上方選單列會顯示 NTHUMate 圖示，點一下即可查看。可在「外觀與設定 → 選單列小工具」中：
 
 - 選擇要顯示的區塊與順序：今日課程、校園公車、校門口公車、YouBike、我的宿舍洗衣機、近期行事曆、天氣。
 - 選擇選單列上顯示的文字：下一堂課、下一班校園公車、有課顯示課否則顯示公車，或只顯示圖示。
@@ -118,7 +118,7 @@ NTHU Mate 以 [NTHUMods](https://nthumods.com) 為基礎開發，是 NTHUMods �
 
 ## 資料來源
 
-學校有公開的資料，NTHU Mate 一律直接向原始來源取得；只有學校沒有公開的資料才使用 NTHUMods API。每個頁面底部都會標示該頁的資料來源。
+學校有公開的資料，NTHUMate 一律直接向原始來源取得；只有學校沒有公開的資料才使用 NTHUMods API。每個頁面底部都會標示該頁的資料來源。
 
 | 資料 | 來源 |
 | --- | --- |
@@ -149,11 +149,11 @@ NTHU Mate 以 [NTHUMods](https://nthumods.com) 為基礎開發，是 NTHUMods �
 
 **桌面小工具顯示「小工具讀不到 App 資料」**
 
-請先開啟 NTHU Mate 一次，讓 App 寫入資料後再等待小工具更新。若仍顯示此訊息，請移除小工具後重新加入。
+請先開啟 NTHUMate 一次，讓 App 寫入資料後再等待小工具更新。若仍顯示此訊息，請移除小工具後重新加入。
 
 **沒有收到上課或下課通知**
 
-請到「系統設定 → 通知 → NTHU Mate」確認已允許通知，並在 App 的「外觀與設定 → 上課／下課通知」按「傳送測試通知」測試。
+請到「系統設定 → 通知 → NTHUMate」確認已允許通知，並在 App 的「外觀與設定 → 上課／下課通知」按「傳送測試通知」測試。
 
 **課程查詢找不到其他學期的課**
 
@@ -199,12 +199,12 @@ python3 scripts/generate_xcodeproj.py
 
 ## 回報問題與參與開發
 
-本專案由 [Yucheng0208](https://github.com/Yucheng0208) 維護。發現問題或有功能建議，請到 [Issues](https://github.com/Yucheng0208/NTHUMate/issues) 回報；也歡迎發送 Pull Request。回報問題時請附上 macOS 版本、App 版本（「外觀與設定 → 關於 NTHU Mate」）與發生問題的頁面。
+本專案由 [Yucheng0208](https://github.com/Yucheng0208) 維護。發現問題或有功能建議，請到 [Issues](https://github.com/Yucheng0208/NTHUMate/issues) 回報；也歡迎發送 Pull Request。回報問題時請附上 macOS 版本、App 版本（「外觀與設定 → 關於 NTHUMate」）與發生問題的頁面。
 
 ## 授權與致謝
 
 本專案以 [GNU General Public License v3.0](LICENSE) 授權。
 
-NTHU Mate 以 NTHUMods（courseweb）為基礎開發，並沿用其資料格式與部分程式邏輯。感謝 NTHUMods 團隊與所有貢獻者。散布本 App 或其修改版本時，請一併提供原始碼並保留原作者的版權聲明。
+NTHUMate 以 NTHUMods（courseweb）為基礎開發，並沿用其資料格式與部分程式邏輯。感謝 NTHUMods 團隊與所有貢獻者。散布本 App 或其修改版本時，請一併提供原始碼並保留原作者的版權聲明。
 
 校園地圖資料 © OpenStreetMap contributors，以 ODbL 1.0 授權。各項資料的權利屬於其原始提供者。

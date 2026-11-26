@@ -13,6 +13,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var settings: AppSettings { SharedStorage.loadSettings() }
 
+    /// Only one NTHUMate at a time: a second copy (e.g. one in Downloads and one in Applications, or opening it
+    /// twice) would add a second menu bar icon. Hand over to the running one and quit before any icon appears.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        guard !ProcessInfo.processInfo.arguments.contains("-allowSecondInstance"),
+              let id = Bundle.main.bundleIdentifier else { return }
+        let me = ProcessInfo.processInfo.processIdentifier
+        guard let other = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+            .first(where: { $0.processIdentifier != me && !$0.isTerminated }) else { return }
+        // Ask the running copy to show its main window (it routes nthumate:// links), then leave.
+        if let appURL = other.bundleURL, let url = URL(string: "nthumate://") {
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: config) { _, _ in
+                DispatchQueue.main.async { exit(0) }
+            }
+            // Fallback in case the hand-over never calls back.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { exit(0) }
+        } else {
+            other.activate()
+            exit(0)
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] note in
@@ -78,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if window.sheetParent != nil { return false }
         guard window.canBecomeMain else { return false }
         let id = window.identifier?.rawValue ?? ""
-        return id.hasPrefix("main") || id.contains("Settings") || window.title == "NTHU Mate"
+        return id.hasPrefix("main") || id.contains("Settings") || window.title == "NTHUMate"
     }
 }
 
@@ -153,8 +176,8 @@ struct LaunchSettingsSection: View {
         } header: {
             Text(tr("啟動與狀態列", "Launch & menu bar"))
         } footer: {
-            Text(tr("關閉主視窗後，Dock 不會再顯示 NTHU Mate，只保留螢幕上方狀態列的圖示；點狀態列面板的電源按鈕或按 ⌘Q 才會真正結束。",
-                    "After closing the main window, NTHU Mate leaves the Dock and stays in the menu bar. Use the power button in the menu bar panel or ⌘Q to quit."))
+            Text(tr("關閉主視窗後，Dock 不會再顯示 NTHUMate，只保留螢幕上方狀態列的圖示；點狀態列面板的電源按鈕或按 ⌘Q 才會真正結束。",
+                    "After closing the main window, NTHUMate leaves the Dock and stays in the menu bar. Use the power button in the menu bar panel or ⌘Q to quit."))
         }
         .onAppear {
             loginOn = LaunchAtLogin.isEnabled

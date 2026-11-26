@@ -92,7 +92,7 @@ final class SharedDefaults: @unchecked Sendable {
         realHome.appendingPathComponent("Library/Application Support/NTHU Mate Shared", isDirectory: true)
     }
 
-    /// Folder used before the app was renamed to NTHU Mate.
+    /// Folder used before the app was renamed to NTHUMate.
     static var legacyFolder: URL {
         realHome.appendingPathComponent("Library/Application Support/NTHUMods Shared", isDirectory: true)
     }

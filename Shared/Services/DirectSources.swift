@@ -272,6 +272,112 @@ enum NTHUSA {
     }
 }
 
+// MARK: - Announcement pages (talk times / places)
+
+enum AnnouncementPage {
+    /// Plain text of an NTHU department site article (rpage CMS: `<div class="mpgdetail">`), one line per paragraph.
+    static func text(_ url: URL) async throws -> String {
+        let data = try await fetchData(url, timeout: 15)
+        var html = String(decoding: data, as: UTF8.self)
+        if let r = html.range(of: "class=\"mpgdetail\"") ?? html.range(of: "class=\"mpgtitle\"") {
+            html = String(html[r.upperBound...])
+            if let gt = html.firstIndex(of: ">") { html = String(html[html.index(after: gt)...]) }
+            if let end = html.range(of: "<div class=\"module module-misc") { html = String(html[..<end.lowerBound]) }
+        }
+        html = String(html.prefix(60_000))
+        let replacements: [(String, String)] = [
+            (#"(?is)<(script|style)[^>]*>.*?</\1>"#, ""),
+            (#"(?i)<br\s*/?>|</(p|div|li|tr|td|th|h\d)>"#, "\n"),
+            (#"(?s)<[^>]+>"#, " "),
+        ]
+        for (pattern, with) in replacements {
+            html = html.replacingOccurrences(of: pattern, with: with, options: .regularExpression)
+        }
+        let entities = ["&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&#x27;": "'"]
+        for (k, v) in entities { html = html.replacingOccurrences(of: k, with: v) }
+        return html.components(separatedBy: .newlines)
+            .map { $0.replacingOccurrences(of: #"[ \t\u{00A0}]+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+    }
+}
+
+// MARK: - Department list pages not covered by the NTHUSA feed
+
+/// A department announcement list page (rpage CMS "403-…" page), from Shared/Resources/department_sources.json.
+/// Add an entry there to bring in a department that api.nthusa.tw doesn't carry.
+struct DepartmentListSource: Codable, Hashable {
+    let department: String
+    let title: String
+    let url: String
+
+    static let all: [DepartmentListSource] = {
+        guard let url = Bundle.main.url(forResource: "department_sources", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [] }
+        return (try? JSONDecoder().decode([DepartmentListSource].self, from: data)) ?? []
+    }()
+}
+
+enum DepartmentLists {
+    private static let firstSeenKey = "departmentLists.firstSeen"
+
+    /// Items of one list page: title, link and the posted date (or the day we first saw it when the page shows none).
+    static func items(_ source: DepartmentListSource) async throws -> [(title: String, link: String, date: String)] {
+        guard let url = URL(string: source.url) else { return [] }
+        let html = String(decoding: try await fetchData(url, timeout: 20), as: UTF8.self)
+        let pattern = #"<a href="([^"]*/p/406-[^"]+)"[^>]*>(.*?)</a>\s*(?:<i class="mdate[^"]*">\s*(\d{4}-\d{2}-\d{2}))?"#
+        guard let re = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) else { return [] }
+        let ns = html as NSString
+        var firstSeen = UserDefaults.standard.dictionary(forKey: firstSeenKey) as? [String: String] ?? [:]
+        let today = SchoolEvent.dayString(.now)
+        var out: [(String, String, String)] = []
+        var seen = Set<String>()
+        for m in re.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+            var link = ns.substring(with: m.range(at: 1))
+            if link.hasPrefix("/") { link = (url.scheme ?? "https") + "://" + (url.host ?? "") + link }
+            let title = ns.substring(with: m.range(at: 2))
+                .replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: "&amp;", with: "&").replacingOccurrences(of: "&nbsp;", with: " ")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty, seen.insert(link).inserted else { continue }
+            let date: String
+            if m.range(at: 3).location != NSNotFound { date = ns.substring(with: m.range(at: 3)) }
+            else { date = firstSeen[link] ?? today; firstSeen[link] = date }
+            out.append((title, link, date))
+        }
+        if firstSeen.count > 2000 { firstSeen = firstSeen.filter { $0.value >= SchoolEvent.dayString(Date().addingTimeInterval(-180 * 86_400)) } }
+        UserDefaults.standard.set(firstSeen, forKey: firstSeenKey)
+        return out
+    }
+
+    /// Adds every list in `department_sources.json` to an announcements response.
+    static func merge(into response: AnnouncementsResponse) async -> AnnouncementsResponse {
+        let lists = DepartmentListSource.all
+        guard !lists.isEmpty else { return response }
+        let fetched: [(DepartmentListSource, [(title: String, link: String, date: String)])] = await withTaskGroup(of: (DepartmentListSource, [(title: String, link: String, date: String)])?.self) { group in
+            for l in lists { group.addTask { (try? await items(l)).map { (l, $0) } } }
+            var all: [(DepartmentListSource, [(title: String, link: String, date: String)])] = []
+            for await r in group { if let r { all.append(r) } }
+            return all
+        }
+        var sources = response.sources
+        var articles = Dictionary(response.articles.map { ($0.link, $0) }, uniquingKeysWith: { a, _ in a })
+        for (list, items) in fetched {
+            let id = "src-" + stableHash(list.url)
+            sources.append(AnnouncementSource(id: id, title: list.title, link: list.url, language: "zh-tw", department: list.department))
+            for it in items {
+                if let existing = articles[it.link] {
+                    articles[it.link] = AnnouncementArticle(title: existing.title, link: it.link, date: existing.date,
+                                                            sourceIds: Array(Set(existing.sourceIds + [id])))
+                } else {
+                    articles[it.link] = AnnouncementArticle(title: it.title, link: it.link, date: it.date, sourceIds: [id])
+                }
+            }
+        }
+        return AnnouncementsResponse(sources: sources, articles: Array(articles.values))
+    }
+}
+
 // MARK: - PE Office gate counter
 
 enum PEOOccupancy {

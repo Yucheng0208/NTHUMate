@@ -138,5 +138,6 @@ enum SharedStorage {
     static func allEvents() -> [SchoolEvent] {
         let hidden = loadHiddenSchoolEvents()
         return loadSchoolEvents().filter { !hidden.contains($0.id) } + loadCustomEvents() + loadLocalEvents()
+            + CustomTimetableItem.scheduleEvents(activeCustomItems(), settings: loadSettings())
     }
 }

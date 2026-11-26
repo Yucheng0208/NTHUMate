@@ -8,12 +8,13 @@ struct TimetableScreen: View {
     enum Mode: String, CaseIterable { case week, agenda }
 
     enum Sheet: Identifiable {
-        case search, importer, newItem, entry(TimetableEntry)
+        case search, importer, newItem, groupMeeting, entry(TimetableEntry)
         var id: String {
             switch self {
             case .search: return "search"
             case .importer: return "import"
             case .newItem: return "new"
+            case .groupMeeting: return "groupMeeting"
             case .entry(let e): return e.id
             }
         }
@@ -23,7 +24,21 @@ struct TimetableScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    NowCard()
+                    if model.entries.isEmpty {
+                        NowCard()
+                    } else {
+                        TimelineView(.periodic(from: .now, by: 60)) { ctx in
+                            let today = TimetableBuilder.entries(on: ctx.date, from: model.entries)
+                            if today.isEmpty {
+                                NoClassTodayCard(now: ctx.date)
+                            } else if today.allSatisfy({ $0.endDate(on: ctx.date) <= ctx.date }) {
+                                NoClassTodayCard(now: ctx.date, finished: true)
+                            } else {
+                                NowCard()
+                            }
+                        }
+                    }
+                    DepartmentTalksCard()
                     if model.entries.isEmpty {
                         emptyState
                     } else if mode == .week {
@@ -66,6 +81,7 @@ struct TimetableScreen: View {
                 case .search: CourseSearchSheet()
                 case .importer: ImportSheet()
                 case .newItem: CustomItemEditor(item: nil)
+                case .groupMeeting: CustomItemEditor(item: .groupMeeting(semester: model.semesterID))
                 case .entry(let e): EntryDetailSheet(entry: e)
                 }
             }
@@ -78,6 +94,7 @@ struct TimetableScreen: View {
             Menu {
                 Button { sheet = .search } label: { Label(tr("搜尋課程", "Search courses"), systemImage: "magnifyingglass") }
                 Button { sheet = .newItem } label: { Label(tr("新增自訂行程", "Add custom item"), systemImage: "square.and.pencil") }
+                Button { sheet = .groupMeeting } label: { Label(tr("新增 Group Meeting", "Add Group Meeting"), systemImage: "person.3") }
                 Button { sheet = .importer } label: { Label(tr("從 NTHUMods 匯入", "Import from NTHUMods"), systemImage: "square.and.arrow.down") }
             } label: { Label(tr("新增", "Add"), systemImage: "plus") }
             .labelStyle(.iconOnly)
@@ -192,19 +209,22 @@ struct CourseListSection: View {
                         }
                     }
                 }
-                ForEach(model.activeCustomItems) { item in
+                ForEach(model.activeCustomItems.filter { ($0.date ?? .distantFuture) >= Date().campusStartOfDay }) { item in
                     HStack(spacing: 10) {
                         Image(systemName: "square.and.pencil").font(.caption).foregroundStyle(.secondary).frame(width: 10)
                         VStack(alignment: .leading) {
                             Text(item.title).font(.subheadline.weight(.medium))
-                            Text("\(DayNames.short(item.day)) \(clockString(fromMinutes: item.start))–\(clockString(fromMinutes: item.end)) \(item.location)")
+                            Text("\(item.date.map { $0.formattedDay(language: model.language) } ?? DayNames.short(item.day)) \(clockString(fromMinutes: item.start))–\(clockString(fromMinutes: item.end)) \(item.location)")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                     }
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        if let e = model.entries.first(where: { $0.sourceID == item.id }) { onSelect(e) }
+                        // One-off items outside this week aren't in `entries`; build one to show its details.
+                        if let e = model.entries.first(where: { $0.sourceID == item.id })
+                            ?? TimetableBuilder.entries(courses: [], custom: [item], settings: model.settings,
+                                                        oneOffWindow: Date.distantPast..<Date.distantFuture).first { onSelect(e) }
                     }
                 }
             }

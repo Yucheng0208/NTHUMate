@@ -567,7 +567,7 @@ struct AnnouncementsScreen: View {
     @State private var showSources = false
     @AppStorage("announcements.scope") private var scope = Scope.all
     /// A whole college ("工學院") or one unit ("工學院工業工程與工程管理學系").
-    @AppStorage("announcements.myDept") private var myDept = ""
+    @AppStorage(myDepartmentKey) private var myDept = ""
 
     enum Scope: String { case all, offices, departments, mine }
 
@@ -583,13 +583,6 @@ struct AnnouncementsScreen: View {
         case .departments: return allSources.filter(\.isAcademic)
         case .mine: return myDept.isEmpty ? [] : allSources.filter { $0.department == myDept || $0.department.hasPrefix(myDept) }
         }
-    }
-
-    /// Academic units grouped by college, for the "my department" picker.
-    private var departmentTree: [(college: String, units: [String])] {
-        let depts = Set((campus.announcements?.sources ?? []).filter(\.isAcademic).map(\.department))
-        let grouped = Dictionary(grouping: depts, by: { AnnouncementSource.split($0).college })
-        return grouped.map { ($0.key, $0.value.sorted()) }.sorted { $0.college < $1.college }
     }
 
     private var articles: [AnnouncementArticle] {
@@ -637,19 +630,7 @@ struct AnnouncementsScreen: View {
                                                                 (.departments, tr("系所", "Departments")), (.mine, tr("我的系所", "My department"))],
                                    segmentWidth: 84)
                     if scope == .mine || scope == .departments {
-                        Picker(tr("我的系所", "My department"), selection: $myDept) {
-                            Text(tr("請選擇", "Choose…")).tag("")
-                            ForEach(departmentTree, id: \.college) { group in
-                                Section(group.college) {
-                                    if AnnouncementSource.colleges.contains(group.college) {
-                                        Text(tr("\(group.college)（全院）", "\(group.college) (whole college)")).tag(group.college)
-                                    }
-                                    ForEach(group.units, id: \.self) { d in
-                                        Text(AnnouncementSource.split(d).unit).tag(d)
-                                    }
-                                }
-                            }
-                        }
+                        DepartmentPicker(selection: $myDept)
                         .frame(width: 280)
                         .onChange(of: myDept) { _, v in if !v.isEmpty { scope = .mine } }
                     }

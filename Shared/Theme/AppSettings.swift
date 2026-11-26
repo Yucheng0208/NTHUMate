@@ -21,6 +21,34 @@ enum AppearanceMode: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// Where the accent (主題色) comes from.
+enum AccentMode: String, CaseIterable, Codable, Identifiable {
+    case system, white, dark, custom
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .system: return tr("跟隨系統", "System")
+        case .white: return "White"
+        case .dark: return "Dark"
+        case .custom: return tr("自訂", "Custom")
+        }
+    }
+
+    static let whiteHex = "#FFFFFF"
+    static let darkHex = "#1C1C1E"
+
+    /// The macOS accent colour chosen in System Settings › Appearance.
+    static var systemHex: String {
+        #if canImport(AppKit)
+        let ns = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? .systemBlue
+        return RGB(r: Double(ns.redComponent), g: Double(ns.greenComponent), b: Double(ns.blueComponent)).hex
+        #else
+        return "#007AFF"
+        #endif
+    }
+}
+
 /// One class period ("節次"). Times are minutes since midnight and can be edited by the user.
 struct PeriodTime: Codable, Hashable, Identifiable {
     var code: String
@@ -72,6 +100,8 @@ struct AppSettings: Codable, Equatable {
     var appearance: AppearanceMode = .system
     /// 黑白模式: every theme colour is converted to grayscale.
     var monochrome: Bool = false
+    var accentMode: AccentMode = .custom
+    /// Custom accent, used when `accentMode == .custom`. Read colours through `resolvedAccentHex`.
     var accentHex: String = "#7C4DFF"
     var backgroundHex: String? = nil
     var paletteID: String = "chalk"
@@ -87,6 +117,10 @@ struct AppSettings: Codable, Equatable {
     var classStartLead: Int = 10
     var notifyClassEnd: Bool = true
     var classEndLead: Int = 5
+    /// Several reminders per class, in seconds before it starts / ends (e.g. [600, 30]). nil = use the single
+    /// minute value above (settings from older versions).
+    var classStartReminders: [Int]? = nil
+    var classEndReminders: [Int]? = nil
     /// Menu bar panel sections, in display order (only listed ones are shown).
     var menuBarSections: [String] = ["classes", "campusBus", "gateBus", "events"]
     /// What the menu bar item shows: classOrIcon, nextBus, classThenBus, iconOnly.
@@ -107,6 +141,7 @@ struct AppSettings: Codable, Equatable {
         language = (try? c.decode(AppLanguage.self, forKey: .language)) ?? d.language
         appearance = (try? c.decode(AppearanceMode.self, forKey: .appearance)) ?? d.appearance
         monochrome = (try? c.decode(Bool.self, forKey: .monochrome)) ?? d.monochrome
+        accentMode = (try? c.decode(AccentMode.self, forKey: .accentMode)) ?? d.accentMode
         accentHex = (try? c.decode(String.self, forKey: .accentHex)) ?? d.accentHex
         backgroundHex = try? c.decode(String.self, forKey: .backgroundHex)
         paletteID = (try? c.decode(String.self, forKey: .paletteID)) ?? d.paletteID
@@ -120,6 +155,8 @@ struct AppSettings: Codable, Equatable {
         classStartLead = (try? c.decode(Int.self, forKey: .classStartLead)) ?? d.classStartLead
         notifyClassEnd = (try? c.decode(Bool.self, forKey: .notifyClassEnd)) ?? d.notifyClassEnd
         classEndLead = (try? c.decode(Int.self, forKey: .classEndLead)) ?? d.classEndLead
+        classStartReminders = try? c.decode([Int].self, forKey: .classStartReminders)
+        classEndReminders = try? c.decode([Int].self, forKey: .classEndReminders)
         menuBarSections = (try? c.decode([String].self, forKey: .menuBarSections)) ?? d.menuBarSections
         menuBarLabel = (try? c.decode(String.self, forKey: .menuBarLabel)) ?? d.menuBarLabel
         useNTHUModsAPI = (try? c.decode(Bool.self, forKey: .useNTHUModsAPI)) ?? d.useNTHUModsAPI
@@ -130,6 +167,33 @@ struct AppSettings: Codable, Equatable {
     var palette: [String] {
         if paletteID == ColorPalette.customID { return customPalette.isEmpty ? ColorPalette.presets[0].colors : customPalette }
         return ColorPalette.presets.first { $0.id == paletteID }?.colors ?? ColorPalette.presets[0].colors
+    }
+
+    /// The accent actually shown, after applying `accentMode`.
+    var resolvedAccentHex: String {
+        switch accentMode {
+        case .system: return AccentMode.systemHex
+        case .white: return AccentMode.whiteHex
+        case .dark: return AccentMode.darkHex
+        case .custom: return accentHex
+        }
+    }
+
+    /// Seconds before class starts for each reminder, longest first, no duplicates.
+    var startReminderSeconds: [Int] {
+        get { Self.normalized(classStartReminders ?? [classStartLead * 60]) }
+        set { classStartReminders = Self.normalized(newValue) }
+    }
+
+    var endReminderSeconds: [Int] {
+        get { Self.normalized(classEndReminders ?? [classEndLead * 60]) }
+        set { classEndReminders = Self.normalized(newValue) }
+    }
+
+    static let maxReminders = 5
+
+    private static func normalized(_ list: [Int]) -> [Int] {
+        Array(Set(list.map { max(0, min($0, 7200)) })).sorted(by: >).prefix(maxReminders).map { $0 }
     }
 
     var visiblePeriods: [PeriodTime] { periods.filter(\.isVisible) }
@@ -155,8 +219,8 @@ struct Theme {
         rgb(hex).luminance > 0.45 ? .black.opacity(0.85) : .white
     }
 
-    var accent: Color { settings.monochrome ? .primary : color(settings.accentHex) }
-    var accentHex: String { settings.accentHex }
+    var accent: Color { settings.monochrome ? .primary : color(settings.resolvedAccentHex) }
+    var accentHex: String { settings.resolvedAccentHex }
 
     var background: Color? { settings.backgroundHex.map { color($0) } }
 

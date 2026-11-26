@@ -21,6 +21,15 @@ struct TimetableEntry: Identifiable, Hashable {
     let colorIndex: Int
     let isCustom: Bool
     let periodCodes: [String]
+    /// One-off entries only: the day it happens (start of day). Recurring entries repeat every week.
+    var date: Date? = nil
+
+    /// Whether this entry happens on `day` (its weekday, and its date for one-off entries).
+    func occurs(on day: Date) -> Bool {
+        guard self.day == day.campusWeekdayIndex else { return false }
+        guard let date else { return true }
+        return AppConstants.campusCalendar.isDate(date, inSameDayAs: day)
+    }
 
     var timeText: String { "\(clockString(fromMinutes: start))–\(clockString(fromMinutes: end))" }
 
@@ -72,8 +81,20 @@ enum TimetableBuilder {
     }
 
     /// Resolves courses and custom items into drawable entries using the user's period table.
+    /// Monday 00:00 to the next Monday 00:00 of the week containing `date` (campus time).
+    static func week(of date: Date) -> Range<Date> {
+        let start = date.campusStartOfDay.addingTimeInterval(-TimeInterval(date.campusWeekdayIndex) * 86_400)
+        let end = AppConstants.campusCalendar.date(byAdding: .day, value: 7, to: start) ?? start.addingTimeInterval(7 * 86_400)
+        return start..<end
+    }
+
+    /// Resolves courses and custom items into drawable entries using the user's period table.
+    /// One-off items are included only when their date falls in `oneOffWindow` (by default, the current week),
+    /// so the weekly grid shows a talk only in the week it happens.
     static func entries(courses: [Course], custom: [CustomTimetableItem], settings: AppSettings,
-                        language: ResolvedLanguage = currentLanguage) -> [TimetableEntry] {
+                        language: ResolvedLanguage = currentLanguage,
+                        oneOffWindow: Range<Date>? = nil) -> [TimetableEntry] {
+        let window = oneOffWindow ?? week(of: .now)
         var list: [TimetableEntry] = []
         for (index, course) in courses.enumerated() {
             for (n, slot) in slots(for: course).enumerated() {
@@ -88,17 +109,17 @@ enum TimetableBuilder {
             }
         }
         for (n, item) in custom.enumerated() {
+            if let date = item.date, !window.contains(date) { continue }
             list.append(TimetableEntry(
                 id: item.id, sourceID: item.id, title: item.title, location: item.location,
-                detail: item.note, day: item.day, start: item.start, end: max(item.end, item.start + 10),
-                colorIndex: courses.count + n, isCustom: true, periodCodes: []))
+                detail: item.note, day: item.date?.campusWeekdayIndex ?? item.day, start: item.start, end: max(item.end, item.start + 10),
+                colorIndex: courses.count + n, isCustom: true, periodCodes: [], date: item.date))
         }
         return list.sorted { ($0.day, $0.start) < ($1.day, $1.start) }
     }
 
     static func entries(on date: Date, from all: [TimetableEntry]) -> [TimetableEntry] {
-        let day = date.campusWeekdayIndex
-        return all.filter { $0.day == day }.sorted { $0.start < $1.start }
+        all.filter { $0.occurs(on: date) }.sorted { $0.start < $1.start }
     }
 
     enum Status { case ongoing, upcoming }

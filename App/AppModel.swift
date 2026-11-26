@@ -59,7 +59,13 @@ final class AppModel: ObservableObject {
         semesters = SharedStorage.loadSemesters()
         selections = SharedStorage.loadSelections()
         courseCache = SharedStorage.loadCourseCache()
-        customItems = SharedStorage.loadCustomItems()
+        // One-off items more than a month old are cleaned up; talks are kept a year (they count as attended).
+        let stale = Date().campusStartOfDay.addingTimeInterval(-30 * 86_400)
+        let staleTalk = Date().campusStartOfDay.addingTimeInterval(-365 * 86_400)
+        let storedItems = SharedStorage.loadCustomItems()
+        let keptItems = storedItems.filter { ($0.date ?? .distantFuture) >= ($0.id.hasPrefix("talk-") ? staleTalk : stale) }
+        if keptItems.count != storedItems.count { SharedStorage.saveCustomItems(keptItems) }
+        customItems = keptItems
         semesterID = SharedStorage.loadSemesterID() ?? ""
         busData = SharedStorage.busDataOffline()
         busUpdated = SharedStorage.busCacheDate
@@ -86,7 +92,7 @@ final class AppModel: ObservableObject {
         notifyTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 800_000_000)
             guard let self, !Task.isCancelled else { return }
-            await ClassNotifier.shared.reschedule(entries: self.entries, settings: self.settings)
+            await ClassNotifier.shared.reschedule(entries: self.notificationEntries, settings: self.settings)
         }
     }
 
@@ -158,6 +164,79 @@ final class AppModel: ObservableObject {
 
     var entries: [TimetableEntry] {
         TimetableBuilder.entries(courses: courses, custom: activeCustomItems, settings: settings, language: language)
+    }
+
+    /// Recurring entries plus every upcoming one-off item (not just this week's), for reminders.
+    private var notificationEntries: [TimetableEntry] {
+        let now = Date()
+        return TimetableBuilder.entries(courses: courses, custom: activeCustomItems, settings: settings, language: language,
+                                        oneOffWindow: now.campusStartOfDay..<now.addingTimeInterval(60 * 86_400))
+    }
+
+    // MARK: Department talks in the timetable
+
+    static func talkItemID(_ talk: DepartmentTalk) -> String { "talk-" + stableHash(talk.link) }
+
+    func isInTimetable(_ talk: DepartmentTalk) -> Bool { customItems.contains { $0.id == Self.talkItemID(talk) } }
+
+    /// A one-off timetable item for a talk, or nil when the talk has no date. Talks without a time get 12:00 as a
+    /// placeholder for the editor.
+    func timetableItem(for talk: DepartmentTalk) -> CustomTimetableItem? {
+        guard let day = talk.day else { return nil }
+        let start = talk.start ?? 12 * 60
+        return CustomTimetableItem(id: Self.talkItemID(talk), title: talk.title, location: talk.location ?? "",
+                                   note: talk.speaker ?? "", day: day.campusWeekdayIndex, start: start,
+                                   end: talk.end ?? start + 90, semester: nil, date: day, link: talk.link)
+    }
+
+    func removeTalk(_ talk: DepartmentTalk) { deleteCustomItem(Self.talkItemID(talk)) }
+
+    // MARK: Department talks in 行事曆 (record of talks attended)
+
+    func isInSchedule(_ talk: DepartmentTalk) -> Bool { customEvents.contains { $0.id == Self.talkItemID(talk) } }
+
+    /// A 行事曆 event for a talk; talks without a date use the day it was announced (the editor lets the user fix it).
+    func scheduleEvent(for talk: DepartmentTalk) -> SchoolEvent {
+        let day = SchoolEvent.dayString(talk.day ?? talk.posted)
+        let note = [talk.timeText, talk.location, talk.speaker, talk.link].compactMap { $0 }.joined(separator: "\n")
+        return SchoolEvent(id: Self.talkItemID(talk), titleZh: talk.title, titleEn: talk.title, startDay: day, endDay: day,
+                           isCustom: true, colorHex: settings.resolvedAccentHex, note: note, startMinutes: talk.start)
+    }
+
+    func removeTalkFromSchedule(_ talk: DepartmentTalk) {
+        if let e = customEvents.first(where: { $0.id == Self.talkItemID(talk) }) { deleteEvent(e) }
+    }
+
+    /// The semester containing `date`: its begins/ends dates when known, otherwise Aug–Jan (上學期) or Feb–Jul (下學期).
+    func semesterRange(containing date: Date = .now) -> (name: String, range: ClosedRange<Date>) {
+        let cal = AppConstants.campusCalendar
+        for s in semesters {
+            if let b = s.begins.flatMap({ SchoolEvent.day(String($0.prefix(10))) }),
+               let e = s.ends.flatMap({ SchoolEvent.day(String($0.prefix(10))) }), b <= date, date <= e.addingTimeInterval(86_399) {
+                return (s.shortName, b...e.addingTimeInterval(86_399))
+            }
+        }
+        let y = cal.component(.year, from: date), m = cal.component(.month, from: date)
+        let startYear = m >= 8 ? y : (m == 1 ? y - 1 : y)
+        let fall = m >= 8 || m == 1
+        let start = cal.date(from: DateComponents(year: startYear, month: fall ? 8 : 2, day: 1)) ?? date
+        let end = (cal.date(from: DateComponents(year: fall ? startYear + 1 : startYear, month: fall ? 2 : 8, day: 1)) ?? date).addingTimeInterval(-1)
+        let roc = (fall ? startYear : startYear - 1) - 1911
+        return ("\(roc)-\(fall ? 1 : 2)", start...end)
+    }
+
+    /// Talks this semester that already happened and were added to the timetable or 行事曆.
+    var attendedTalksThisSemester: Int {
+        let range = semesterRange().range
+        let today = Date().campusStartOfDay
+        var ids = Set<String>()
+        for item in customItems where item.id.hasPrefix("talk-") {
+            if let d = item.date, range.contains(d), d <= today { ids.insert(item.id) }
+        }
+        for e in customEvents where e.id.hasPrefix("talk-") {
+            if range.contains(e.startDate), e.startDate <= today { ids.insert(e.id) }
+        }
+        return ids.count
     }
 
     var totalCredits: Double { courses.reduce(0) { $0 + $1.credits } }
@@ -435,7 +514,10 @@ final class AppModel: ObservableObject {
     // MARK: - Schedule
 
     var visibleSchoolEvents: [SchoolEvent] { schoolEvents.filter { !hiddenEvents.contains($0.id) } }
-    var allEvents: [SchoolEvent] { visibleSchoolEvents + customEvents + localEvents }
+    var allEvents: [SchoolEvent] { visibleSchoolEvents + customEvents + localEvents + timetableEvents }
+
+    /// Timetable items the user chose to also show in 行事曆 (e.g. a weekly Group Meeting).
+    var timetableEvents: [SchoolEvent] { CustomTimetableItem.scheduleEvents(activeCustomItems, settings: settings) }
 
     /// Events from the Mac Calendar app (read-only).
     @Published private(set) var localEvents: [SchoolEvent] = SharedStorage.loadLocalEvents()

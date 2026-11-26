@@ -5,9 +5,13 @@
 	<key>AppGroupID</key>
 	<string>$(TeamIdentifierPrefix)nthumate.shared</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>NTHU Mate 會把你選擇的 Mac 行事曆顯示在「行事曆」與小工具中，不會上傳或修改你的事件。 NTHU Mate shows the calendars you choose in Schedule and widgets. Events are never uploaded or changed.</string>
+	<string>NTHUMate 會把你選擇的 Mac 行事曆顯示在「行事曆」與小工具中，不會上傳或修改你的事件。 NTHUMate shows the calendars you choose in Schedule and widgets. Events are never uploaded or changed.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>NTHUMate 只在「周邊美食」頁面用你的位置，在地圖上標出你在哪裡並計算到店家的距離，位置不會上傳。 NTHUMate uses your location only on the Food Nearby page, to show where you are and how far each place is. It is never uploaded.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>NTHUMate 只在「周邊美食」頁面用你的位置，在地圖上標出你在哪裡並計算到店家的距離，位置不會上傳。 NTHUMate uses your location only on the Food Nearby page, to show where you are and how far each place is. It is never uploaded.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>NTHU Mate 會把你選擇的 Mac 行事曆顯示在「行事曆」中。 NTHU Mate shows the calendars you choose in Schedule.</string>
+	<string>NTHUMate 會把你選擇的 Mac 行事曆顯示在「行事曆」中。 NTHUMate shows the calendars you choose in Schedule.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>

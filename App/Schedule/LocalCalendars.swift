@@ -2,7 +2,7 @@ import EventKit
 import SwiftUI
 
 /// Reads the Mac's Calendar app (iCloud, Google, Exchange… whatever is set up in Calendar.app).
-/// Read-only: NTHU Mate never creates or edits events there.
+/// Read-only: NTHUMate never creates or edits events there.
 @MainActor
 final class LocalCalendarStore: ObservableObject {
     static let shared = LocalCalendarStore()
@@ -88,12 +88,12 @@ struct LocalCalendarPicker: View {
             Form {
                 if !store.isAuthorized {
                     Section {
-                        Text(tr("NTHU Mate 會讀取你在「行事曆」App 中選擇的行事曆（iCloud、Google、Exchange 等），顯示在行事曆頁面與桌面小工具。只會讀取，不會修改或上傳。",
-                                "NTHU Mate reads the calendars you choose from the Calendar app (iCloud, Google, Exchange…) and shows them in Schedule and widgets. Read-only; nothing is changed or uploaded."))
+                        Text(tr("NTHUMate 會讀取你在「行事曆」App 中選擇的行事曆（iCloud、Google、Exchange 等），顯示在行事曆頁面與桌面小工具。只會讀取，不會修改或上傳。",
+                                "NTHUMate reads the calendars you choose from the Calendar app (iCloud, Google, Exchange…) and shows them in Schedule and widgets. Read-only; nothing is changed or uploaded."))
                             .font(.callout)
                         if store.status == .denied || store.status == .restricted {
-                            Text(tr("已拒絕存取。請到「系統設定 → 隱私權與安全性 → 行事曆」允許 NTHU Mate。",
-                                    "Access denied. Allow NTHU Mate in System Settings → Privacy & Security → Calendars."))
+                            Text(tr("已拒絕存取。請到「系統設定 → 隱私權與安全性 → 行事曆」允許 NTHUMate。",
+                                    "Access denied. Allow NTHUMate in System Settings → Privacy & Security → Calendars."))
                                 .foregroundStyle(.orange)
                             Button(tr("開啟系統設定", "Open System Settings")) {
                                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)

@@ -90,6 +90,7 @@ struct MenuBarLabel: View {
 struct MenuBarContentView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var campus: CampusModel
+    @AppStorage(myDepartmentKey) private var myDept = ""
     @Environment(\.openWindow) private var openWindow
     @AppStorage("bus.group") private var group = BusGroup.campus
     @AppStorage("bus.direction") private var direction = BusDirection.up
@@ -112,9 +113,9 @@ struct MenuBarContentView: View {
                 HStack {
                     Button(tr("自訂…", "Customize…")) { open("settings") }
                     Spacer()
-                    Button(tr("開啟 NTHU Mate", "Open NTHU Mate")) { open(nil) }
+                    Button(tr("開啟 NTHUMate", "Open NTHUMate")) { open(nil) }
                     Button { DockController.quit() } label: { Label(tr("結束", "Quit"), systemImage: "power") }
-                        .help(tr("結束 NTHU Mate", "Quit NTHU Mate"))
+                        .help(tr("結束 NTHUMate", "Quit NTHUMate"))
                 }
                 .buttonStyle(.borderless)
             }
@@ -164,11 +165,22 @@ struct MenuBarContentView: View {
                     Text(tr("今天沒課", "No classes today")).font(.callout)
                 }
             } else {
+                if today.allSatisfy({ $0.endDate(on: now) <= now }) {
+                    Text(tr("今天的課程結束了，辛苦了！", "All done for today — well done!")).font(.callout.weight(.medium))
+                        .foregroundStyle(model.theme.accent)
+                }
                 ForEach(today) { e in
                     EntryRow(entry: e, theme: model.theme).opacity(e.endDate(on: now) < now ? 0.4 : 1)
                 }
             }
+            let talks = campus.talks.filter { $0.isOn(now) && $0.isUpcoming(now) }
+            if !talks.isEmpty {
+                Label(tr("今天的系所演講", "Department talks today"), systemImage: "person.wave.2")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.orange).padding(.top, 2)
+                ForEach(talks.prefix(3)) { TalkRow(talk: $0, now: now, compact: true) }
+            }
         }
+        .task(id: myDept) { await campus.refreshTalks(department: myDept) }
     }
 
     @ViewBuilder

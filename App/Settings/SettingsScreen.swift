@@ -18,8 +18,22 @@ struct SettingsScreen: View {
                 }
                 .pickerStyle(.segmented)
                 Toggle(tr("黑白模式", "Black & white mode"), isOn: $model.settings.monochrome)
-                ColorPicker(tr("主題色", "Accent color"), selection: hexBinding(\.accentHex), supportsOpacity: false)
-                    .disabled(model.settings.monochrome)
+                Picker(tr("主題色", "Accent color"), selection: $model.settings.accentMode) {
+                    ForEach(AccentMode.allCases) { mode in
+                        Label {
+                            Text(mode.label)
+                        } icon: {
+                            Image(systemName: "circle.fill")
+                                .foregroundStyle(Color(hex: mode == .custom ? model.settings.accentHex : accentPreviewHex(mode)))
+                        }
+                        .tag(mode)
+                    }
+                }
+                .disabled(model.settings.monochrome)
+                if model.settings.accentMode == .custom {
+                    ColorPicker(tr("自訂主題色", "Custom accent"), selection: hexBinding(\.accentHex), supportsOpacity: false)
+                        .disabled(model.settings.monochrome)
+                }
                 HStack {
                     ColorPicker(tr("背景色", "Background color"), selection: Binding(
                         get: { Color(hex: model.settings.backgroundHex ?? "#FFFFFF") },
@@ -86,15 +100,17 @@ struct SettingsScreen: View {
             Section {
                 Toggle(tr("即將上課提醒", "Remind before class starts"), isOn: $model.settings.notifyClassStart)
                 if model.settings.notifyClassStart {
-                    Stepper(value: $model.settings.classStartLead, in: 0...60, step: 5) {
-                        Text(tr("上課前 \(model.settings.classStartLead) 分鐘", "\(model.settings.classStartLead) min before"))
-                    }
+                    ReminderListEditor(seconds: Binding(
+                        get: { model.settings.classStartReminders ?? [model.settings.classStartLead * 60] },
+                        set: { model.settings.classStartReminders = $0 }),
+                        tag: "start", label: { tr("上課前 \($0)", "\($0) before class") })
                 }
                 Toggle(tr("即將下課提醒", "Remind before class ends"), isOn: $model.settings.notifyClassEnd)
                 if model.settings.notifyClassEnd {
-                    Stepper(value: $model.settings.classEndLead, in: 0...30, step: 1) {
-                        Text(tr("下課前 \(model.settings.classEndLead) 分鐘", "\(model.settings.classEndLead) min before"))
-                    }
+                    ReminderListEditor(seconds: Binding(
+                        get: { model.settings.classEndReminders ?? [model.settings.classEndLead * 60] },
+                        set: { model.settings.classEndReminders = $0 }),
+                        tag: "end", label: { tr("下課前 \($0)", "\($0) before the end") })
                 }
                 Button(tr("傳送測試通知", "Send test notification")) {
                     Task { await ClassNotifier.shared.sendTest(settings: model.settings) }
@@ -102,8 +118,8 @@ struct SettingsScreen: View {
             } header: {
                 Text(tr("上課／下課通知", "Class notifications"))
             } footer: {
-                Text(tr("通知會出現在螢幕右上角，關閉 App 也會照常提醒。下課通知會附上下一堂課的時間與教室。若沒有跳出，請到「系統設定 → 通知 → NTHU Mate」開啟。",
-                        "Banners appear at the top-right of the screen, even when the app is closed. End-of-class banners include your next class. If nothing shows, enable NTHU Mate in System Settings → Notifications."))
+                Text(tr("通知會出現在螢幕右上角，關閉 App 也會照常提醒。下課通知會附上下一堂課的時間與教室。若沒有跳出，請到「系統設定 → 通知 → NTHUMate」開啟。",
+                        "Banners appear at the top-right of the screen, even when the app is closed. End-of-class banners include your next class. If nothing shows, enable NTHUMate in System Settings → Notifications."))
             }
 
             Section {
@@ -134,8 +150,8 @@ struct SettingsScreen: View {
             MenuBarSettingsSection()
 
             Section(tr("桌面小工具", "Desktop widgets")) {
-                Text(tr("在桌面按右鍵 → 編輯小工具，搜尋「NTHU Mate」即可加入公車、課表、行事曆小工具。小工具會跟隨這裡的語言與配色。",
-                        "Right-click the desktop → Edit Widgets and search “NTHU Mate” to add bus, timetable and schedule widgets. Widgets follow the language and colours set here."))
+                Text(tr("在桌面按右鍵 → 編輯小工具，搜尋「NTHUMate」即可加入公車、課表、行事曆小工具。小工具會跟隨這裡的語言與配色。",
+                        "Right-click the desktop → Edit Widgets and search “NTHUMate” to add bus, timetable and schedule widgets. Widgets follow the language and colours set here."))
                     .font(.callout).foregroundStyle(.secondary)
                 Button(tr("立即更新小工具", "Refresh widgets now")) { model.reloadWidgets() }
             }
@@ -155,9 +171,9 @@ struct SettingsScreen: View {
                     Label(tr("以 NTHUMods 為基礎開發", "Built on NTHUMods"), systemImage: "heart")
                 }
             } header: {
-                Text(tr("關於 NTHU Mate", "About NTHU Mate"))
+                Text(tr("關於 NTHUMate", "About NTHUMate"))
             } footer: {
-                Text(tr("GPL-3.0 授權。NTHU Mate 不是清華大學官方 App。", "Licensed under GPL-3.0. NTHU Mate is not an official NTHU app."))
+                Text(tr("GPL-3.0 授權。NTHUMate 不是清華大學官方 App。", "Licensed under GPL-3.0. NTHUMate is not an official NTHU app."))
             }
 
             Section {
@@ -175,6 +191,12 @@ struct SettingsScreen: View {
         .formStyle(.grouped)
         .navigationTitle(tr("外觀與設定", "Appearance & Settings"))
             .sourceFooter(.localOnly)
+    }
+
+    private func accentPreviewHex(_ mode: AccentMode) -> String {
+        var s = model.settings
+        s.accentMode = mode
+        return s.resolvedAccentHex
     }
 
     private func hexBinding(_ keyPath: WritableKeyPath<AppSettings, String>) -> Binding<Color> {
@@ -258,4 +280,51 @@ struct PeriodSettingsScreen: View {
         Binding(get: { Date().campusDate(atMinutes: minutes.wrappedValue) },
                 set: { minutes.wrappedValue = $0.campusMinutesOfDay })
     }
+}
+
+
+/// Several reminders, each a lead time from 0 (on time) to 2 hours, in 30-second steps below 2 minutes.
+struct ReminderListEditor: View {
+    @Binding var seconds: [Int]
+    /// Keeps the start and end lists' rows apart when both sit in one Form section.
+    let tag: String
+    let label: (String) -> String
+
+    var body: some View {
+        ForEach(seconds.indices.map { ReminderRowID(tag: tag, index: $0) }) { row in
+            let i = row.index
+            HStack {
+                Stepper {
+                    Text(seconds[i] == 0 ? tr("準時提醒", "On time") : label(ClassNotifier.leadText(seconds[i])))
+                        .monospacedDigit()
+                } onIncrement: {
+                    seconds[i] = min(7200, seconds[i] + step(up: seconds[i]))
+                } onDecrement: {
+                    seconds[i] = max(0, seconds[i] - step(down: seconds[i]))
+                }
+                if seconds.count > 1 {
+                    Button { seconds.remove(at: i) } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless).help(tr("移除這個提醒", "Remove this reminder"))
+                }
+            }
+        }
+        if seconds.count < AppSettings.maxReminders {
+            Button {
+                // A new reminder a bit closer to class than the closest one so far.
+                let closest = seconds.min() ?? 600
+                seconds.append(closest > 60 ? max(30, closest / 2 / 30 * 30) : 0)
+            } label: { Label(tr("新增提醒", "Add reminder"), systemImage: "plus.circle") }
+            .buttonStyle(.borderless)
+        }
+    }
+
+    /// 30 s steps under 2 min, 1 min under 10 min, then 5 min.
+    private func step(up v: Int) -> Int { v < 120 ? 30 : (v < 600 ? 60 : 300) }
+    private func step(down v: Int) -> Int { v <= 120 ? 30 : (v <= 600 ? 60 : 300) }
+}
+
+private struct ReminderRowID: Hashable, Identifiable {
+    let tag: String
+    let index: Int
+    var id: String { "\(tag)-\(index)" }
 }

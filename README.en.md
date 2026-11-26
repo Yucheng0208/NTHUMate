@@ -1,10 +1,10 @@
-# NTHU Mate
+# NTHUMate
 
 English | [繁體中文](README.md)
 
-NTHU Mate is a macOS campus app for students of National Tsing Hua University (NTHU). It brings your timetable, campus shuttles, buses at the main gate, the academic calendar, library seats, dorm laundry and more into one window, with desktop widgets and a menu bar panel so you can see your next class and next bus without opening a browser.
+NTHUMate is a macOS campus app for students of National Tsing Hua University (NTHU). It brings your timetable, campus shuttles, buses at the main gate, the academic calendar, library seats, dorm laundry and more into one window, with desktop widgets and a menu bar panel so you can see your next class and next bus without opening a browser.
 
-NTHU Mate is built on [NTHUMods](https://nthumods.com) and is the macOS version of NTHUMods. It is not an official app of National Tsing Hua University.
+NTHUMate is built on [NTHUMods](https://nthumods.com) and is the macOS version of NTHUMods. It is not an official app of National Tsing Hua University.
 
 - Project home: [github.com/Yucheng0208/NTHUMate](https://github.com/Yucheng0208/NTHUMate)
 - Latest version: [Releases](https://github.com/Yucheng0208/NTHUMate/releases)
@@ -32,7 +32,7 @@ NTHU Mate is built on [NTHUMods](https://nthumods.com) and is the macOS version 
 
 ## Installation
 
-1. Download `NTHU Mate.app` from [Releases](https://github.com/Yucheng0208/NTHUMate/releases) and drag it into your Applications folder.
+1. Download `NTHUMate.app` from [Releases](https://github.com/Yucheng0208/NTHUMate/releases) and drag it into your Applications folder.
 2. If macOS says the developer cannot be verified the first time you open it, right-click the app in Finder and choose Open.
 3. On first launch the app downloads this semester's courses, the shuttle timetable and the academic calendar.
 
@@ -90,7 +90,7 @@ NTHU Mate is built on [NTHUMods](https://nthumods.com) and is the macOS version 
 
 ## Desktop widgets
 
-Right-click the desktop, choose Edit Widgets and search for "NTHU Mate". Every widget comes in small, medium and large sizes.
+Right-click the desktop, choose Edit Widgets and search for "NTHUMate". Every widget comes in small, medium and large sizes.
 
 | Widget | Shows |
 | --- | --- |
@@ -104,7 +104,7 @@ To choose the line and direction of the bus widget, right-click it and choose Ed
 
 ## Menu bar panel
 
-The NTHU Mate icon appears in the menu bar at the top of the screen. Click it to open the panel. In Appearance and Settings, under Menu bar panel, you can:
+The NTHUMate icon appears in the menu bar at the top of the screen. Click it to open the panel. In Appearance and Settings, under Menu bar panel, you can:
 
 - Choose which sections to show and their order: today's classes, campus shuttle, gate buses, YouBike, your dorm's laundry, upcoming events and weather.
 - Choose the text next to the icon: next class, next campus shuttle, next class or otherwise next shuttle, or icon only.
@@ -118,7 +118,7 @@ The NTHU Mate icon appears in the menu bar at the top of the screen. Click it to
 
 ## Data sources
 
-Whenever the school publishes data, NTHU Mate reads it directly from the original source. The NTHUMods API is used only for data that the school does not publish. Every page shows its data sources at the bottom.
+Whenever the school publishes data, NTHUMate reads it directly from the original source. The NTHUMods API is used only for data that the school does not publish. Every page shows its data sources at the bottom.
 
 | Data | Source |
 | --- | --- |
@@ -149,11 +149,11 @@ Some intercity routes do not publish stop times. For these, the app estimates ar
 
 **A widget says it cannot read the app's data**
 
-Open NTHU Mate once so it can save its data, then wait for the widget to refresh. If the message stays, remove the widget and add it again.
+Open NTHUMate once so it can save its data, then wait for the widget to refresh. If the message stays, remove the widget and add it again.
 
 **I do not get class notifications**
 
-Check that notifications are allowed in System Settings, under Notifications, NTHU Mate. Then use "Send test notification" in the app, under Appearance and Settings, Class notifications.
+Check that notifications are allowed in System Settings, under Notifications, NTHUMate. Then use "Send test notification" in the app, under Appearance and Settings, Class notifications.
 
 **Course search does not find courses from other semesters**
 
@@ -199,12 +199,12 @@ Project layout:
 
 ## Issues and contributing
 
-This project is maintained by [Yucheng0208](https://github.com/Yucheng0208). Please report problems and feature requests in [Issues](https://github.com/Yucheng0208/NTHUMate/issues); pull requests are welcome. When reporting a problem, include your macOS version, the app version (Appearance and Settings, About NTHU Mate) and the page where it happened.
+This project is maintained by [Yucheng0208](https://github.com/Yucheng0208). Please report problems and feature requests in [Issues](https://github.com/Yucheng0208/NTHUMate/issues); pull requests are welcome. When reporting a problem, include your macOS version, the app version (Appearance and Settings, About NTHUMate) and the page where it happened.
 
 ## License and credits
 
 This project is licensed under the [GNU General Public License v3.0](LICENSE).
 
-NTHU Mate is built on NTHUMods (courseweb) and reuses its data formats and parts of its logic. Thanks to the NTHUMods team and all contributors. If you distribute this app or a modified version, you must provide the source code and keep the original authors' copyright notices.
+NTHUMate is built on NTHUMods (courseweb) and reuses its data formats and parts of its logic. Thanks to the NTHUMods team and all contributors. If you distribute this app or a modified version, you must provide the source code and keep the original authors' copyright notices.
 
 Campus map data © OpenStreetMap contributors, licensed under ODbL 1.0. All other data belongs to its original providers.

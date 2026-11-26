@@ -43,7 +43,7 @@ struct ScheduleWidgetView: View {
                 ForEach(entry.events.prefix(limit)) { e in
                     HStack(alignment: .top, spacing: 6) {
                         RoundedRectangle(cornerRadius: 1.5)
-                            .fill(e.isCustom ? theme.color(e.colorHex ?? entry.settings.accentHex) : Color.secondary.opacity(0.5))
+                            .fill(e.isCustom ? theme.color(e.colorHex ?? entry.settings.resolvedAccentHex) : Color.secondary.opacity(0.5))
                             .frame(width: 3)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(dateLabel(e)).font(.caption2.monospacedDigit())
@@ -92,6 +92,7 @@ struct NTHUMateWidgetBundle: WidgetBundle {
     var body: some Widget {
         BusWidget()
         TimetableWidget()
+        CommuteWidget()
         ScheduleWidget()
         TransitWidget()
         BikeWidget()

@@ -75,7 +75,7 @@ struct LaunchView: View {
                         .rotationEffect(.degrees(appeared ? 0 : -12))
                 }
                 VStack(spacing: 6) {
-                    Text("NTHU Mate")
+                    Text("NTHUMate")
                         .font(.system(size: 34, weight: .bold, design: .rounded))
                     Text(tr("清華校園生活，一個視窗搞定", "Your NTHU campus life in one window"))
                         .font(.callout)
@@ -105,6 +105,6 @@ struct LaunchView: View {
             withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(tr("NTHU Mate 載入中", "NTHU Mate is loading"))
+        .accessibilityLabel(tr("NTHUMate 載入中", "NTHUMate is loading"))
     }
 }

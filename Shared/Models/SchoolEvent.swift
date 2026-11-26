@@ -27,8 +27,12 @@ struct SchoolEvent: Codable, Identifiable, Hashable {
     /// Set for events read from the Mac's Calendar app (EventKit).
     var localCalendarID: String? = nil
     var localCalendarName: String? = nil
+    /// Set for occurrences of a timetable item shown in 行事曆 (e.g. a weekly Group Meeting).
+    var timetableItemID: String? = nil
 
     var isLocal: Bool { localCalendarID != nil }
+    /// Has its own colour (the user's events, Mac calendars, timetable items).
+    var hasOwnColor: Bool { isCustom || isLocal || timetableItemID != nil }
 
     func title(_ lang: ResolvedLanguage = currentLanguage) -> String {
         if lang == .en, !titleEn.isEmpty { return titleEn }

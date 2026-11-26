@@ -138,4 +138,54 @@ struct CustomTimetableItem: Codable, Identifiable, Hashable {
     var end: Int
     /// `nil` means it appears in every semester.
     var semester: String?
+    /// Set for a one-off item (e.g. a department talk): start of that day in campus time. It then shows only on
+    /// that date, and `day` is its weekday.
+    var date: Date? = nil
+    /// Announcement page for an item added from 系所演講.
+    var link: String? = nil
+    /// Also list it in 行事曆 (e.g. a weekly Group Meeting), on every date it happens.
+    var showInSchedule: Bool? = nil
+
+    var isOneOff: Bool { date != nil }
+
+    /// Template for a weekly Group Meeting, shown in both the timetable and 行事曆.
+    static func groupMeeting(semester: String?) -> CustomTimetableItem {
+        let now = Date()
+        let hour = min(max(now.campusMinutesOfDay / 60 + 1, 9), 20)
+        return CustomTimetableItem(title: "Group Meeting", day: min(now.campusWeekdayIndex, 4), start: hour * 60, end: hour * 60 + 60,
+                                   semester: semester, showInSchedule: true)
+    }
+
+    /// 行事曆 entries for this item between `from` and `to` (inclusive days), or none unless `showInSchedule`.
+    func scheduleEvents(from: Date, to: Date, colorHex: String?) -> [SchoolEvent] {
+        guard showInSchedule == true else { return [] }
+        let cal = AppConstants.campusCalendar
+        var days: [Date] = []
+        if let date {
+            if date >= from.campusStartOfDay && date <= to { days = [date] }
+        } else {
+            var d = from.campusStartOfDay
+            while d.campusWeekdayIndex != day { d = cal.date(byAdding: .day, value: 1, to: d) ?? d.addingTimeInterval(86_400) }
+            while d <= to {
+                days.append(d)
+                d = cal.date(byAdding: .day, value: 7, to: d) ?? d.addingTimeInterval(7 * 86_400)
+            }
+        }
+        return days.map { d in
+            let s = SchoolEvent.dayString(d)
+            var e = SchoolEvent(id: "tt-\(id)-\(s)", titleZh: title, titleEn: title, startDay: s, endDay: s, isCustom: false,
+                                colorHex: colorHex, note: [location, note].filter { !$0.isEmpty }.joined(separator: " · "),
+                                startMinutes: start)
+            e.timetableItemID = id
+            return e
+        }
+    }
+
+    /// Occurrences shown in 行事曆: two months back, three months ahead.
+    static func scheduleEvents(_ items: [CustomTimetableItem], settings: AppSettings, now: Date = .now) -> [SchoolEvent] {
+        let cal = AppConstants.campusCalendar
+        let from = cal.date(byAdding: .month, value: -2, to: now) ?? now
+        let to = cal.date(byAdding: .month, value: 3, to: now) ?? now
+        return items.flatMap { $0.scheduleEvents(from: from, to: to, colorHex: settings.courseColors[$0.id] ?? settings.resolvedAccentHex) }
+    }
 }

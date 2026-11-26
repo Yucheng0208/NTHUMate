@@ -7,7 +7,7 @@ struct NTHUMateApp: App {
     @StateObject private var campus = CampusModel()
 
     var body: some Scene {
-        WindowGroup("NTHU Mate", id: "main") {
+        WindowGroup("NTHUMate", id: "main") {
             LaunchGate { RootView() }
                 .environmentObject(model)
                 .environmentObject(campus)
@@ -21,7 +21,7 @@ struct NTHUMateApp: App {
         .defaultSize(width: 1100, height: 760)
         .commands {
             CommandGroup(replacing: .help) {
-                Link(tr("NTHU Mate GitHub 專案", "NTHU Mate on GitHub"), destination: AppConstants.repoURL)
+                Link(tr("NTHUMate GitHub 專案", "NTHUMate on GitHub"), destination: AppConstants.repoURL)
                 Link(tr("回報問題或建議", "Report an issue"), destination: AppConstants.issuesURL)
                 Link(tr("下載最新版本", "Latest releases"), destination: AppConstants.releasesURL)
             }
@@ -70,7 +70,7 @@ extension View {
 
 enum SidebarItem: String, Hashable, CaseIterable, Identifiable {
     case timetable, bus, transit, youbike, schedule
-    case campus, library, sports, laundry, announcements, dining
+    case campus, library, sports, laundry, announcements, dining, nearbyFood
     case courseSearch, courseChanges, insights, modules, venues, community
     case grades, planner
     case map, directory
@@ -90,6 +90,7 @@ enum SidebarItem: String, Hashable, CaseIterable, Identifiable {
         case .laundry: return tr("宿舍洗衣機", "Dorm Laundry")
         case .announcements: return tr("校園公告", "Announcements")
         case .dining: return tr("餐廳及服務", "Dining & Shops")
+        case .nearbyFood: return tr("周邊美食", "Food Nearby")
         case .directory: return tr("校園通訊錄", "Directory")
         case .map: return tr("校園地圖", "Campus Map")
         case .grades: return tr("成績與 GPA", "Grades & GPA")
@@ -118,6 +119,7 @@ enum SidebarItem: String, Hashable, CaseIterable, Identifiable {
         case .laundry: return "washer"
         case .announcements: return "megaphone"
         case .dining: return "fork.knife"
+        case .nearbyFood: return "takeoutbag.and.cup.and.straw"
         case .directory: return "phone"
         case .map: return "map"
         case .grades: return "graduationcap"
@@ -138,7 +140,7 @@ enum SidebarItem: String, Hashable, CaseIterable, Identifiable {
         ("課程工具", [.courseSearch, .courseChanges, .insights, .modules, .venues]),
         ("學業規劃", [.grades, .planner]),
         ("交通", [.bus, .transit, .youbike]),
-        ("校園即時資訊", [.campus, .library, .sports, .laundry, .announcements, .dining]),
+        ("校園即時資訊", [.campus, .library, .sports, .laundry, .announcements, .dining, .nearbyFood]),
         ("地圖與通訊錄", [.map, .directory]),
         ("自訂", [.periods, .settings]),
     ]
@@ -186,6 +188,7 @@ struct RootView: View {
             case .laundry: LaundryScreen(laundry: campus.laundry)
             case .announcements: AnnouncementsScreen()
             case .dining: DiningScreen()
+            case .nearbyFood: NearbyFoodScreen()
             case .directory: DirectoryScreen()
             case .map: CampusMapScreen()
             case .grades: GradesScreen()

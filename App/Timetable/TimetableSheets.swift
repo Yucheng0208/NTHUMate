@@ -161,7 +161,11 @@ struct EntryDetailSheet: View {
                     }
                 } else if let item = customItem {
                     Section {
-                        LabeledContent(tr("時間", "Time"), value: "\(DayNames.long(item.day)) \(entry.timeText)")
+                        LabeledContent(tr("時間", "Time"), value: item.date.map { "\($0.formattedDay(language: model.language)) \(entry.timeText)" }
+                                       ?? "\(DayNames.long(item.day)) \(entry.timeText)")
+                        if let link = item.link, let url = URL(string: link) {
+                            Link(destination: url) { Label(tr("打開演講公告", "Open announcement"), systemImage: "safari") }
+                        }
                         if !item.location.isEmpty { LabeledContent(tr("地點", "Location"), value: item.location) }
                         if !item.note.isEmpty { Text(item.note) }
                     }
@@ -230,6 +234,12 @@ struct CustomItemEditor: View {
     @State private var usePeriods = true
     @State private var fromPeriod = "1"
     @State private var toPeriod = "1"
+    @State private var oneOff = false
+    @State private var showInSchedule = false
+    @State private var date = Date()
+
+    /// Editing something already in the timetable (vs. a prefilled new item such as a talk).
+    private var isExisting: Bool { item.map { i in model.customItems.contains { $0.id == i.id } } ?? false }
 
     var body: some View {
         NavigationStack {
@@ -240,8 +250,13 @@ struct CustomItemEditor: View {
                     TextField(tr("備註", "Note"), text: $note)
                 }
                 Section(tr("時間", "Time")) {
-                    Picker(tr("星期", "Day"), selection: $day) {
-                        ForEach(0..<7, id: \.self) { Text(DayNames.long($0)).tag($0) }
+                    Toggle(tr("只有一天（單次行程）", "One day only"), isOn: $oneOff)
+                    if oneOff {
+                        DatePicker(tr("日期", "Date"), selection: $date, displayedComponents: .date)
+                    } else {
+                        Picker(tr("星期", "Day"), selection: $day) {
+                            ForEach(0..<7, id: \.self) { Text(DayNames.long($0)).tag($0) }
+                        }
                     }
                     Toggle(tr("依節次", "Use periods"), isOn: $usePeriods)
                     if usePeriods {
@@ -255,11 +270,15 @@ struct CustomItemEditor: View {
                         DatePicker(tr("開始", "Start"), selection: $start, displayedComponents: .hourAndMinute)
                         DatePicker(tr("結束", "End"), selection: $end, displayedComponents: .hourAndMinute)
                     }
-                    Toggle(tr("套用到所有學期", "Show in every semester"), isOn: $allSemesters)
+                    if !oneOff {
+                        Toggle(tr("套用到所有學期", "Show in every semester"), isOn: $allSemesters)
+                    }
+                    Toggle(tr("也顯示在行事曆", "Also show in Schedule"), isOn: $showInSchedule)
+                        .help(tr("例如每週的 Group Meeting：會出現在行事曆的每一週。", "E.g. a weekly Group Meeting: it appears in Schedule every week."))
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(item == nil ? tr("新增自訂行程", "New item") : tr("編輯行程", "Edit item"))
+            .navigationTitle(isExisting ? tr("編輯行程", "Edit item") : tr("新增自訂行程", "New item"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("取消", "Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -280,6 +299,8 @@ struct CustomItemEditor: View {
         }
         title = item.title; location = item.location; note = item.note; day = item.day
         allSemesters = item.semester == nil
+        if let d = item.date { oneOff = true; date = d }
+        showInSchedule = item.showInSchedule == true
         start = base.addingTimeInterval(TimeInterval(item.start * 60))
         end = base.addingTimeInterval(TimeInterval(item.end * 60))
         if let f = model.settings.periods.first(where: { $0.start == item.start }),
@@ -297,7 +318,14 @@ struct CustomItemEditor: View {
         var new = item ?? CustomTimetableItem(title: title, day: day, start: s, end: e)
         new.title = title.trimmingCharacters(in: .whitespaces)
         new.location = location; new.note = note; new.day = day; new.start = s; new.end = e
-        new.semester = allSemesters ? nil : model.semesterID
+        new.showInSchedule = showInSchedule ? true : nil
+        if oneOff {
+            let d = date.campusStartOfDay
+            new.date = d; new.day = d.campusWeekdayIndex; new.semester = nil
+        } else {
+            new.date = nil
+            new.semester = allSemesters ? nil : model.semesterID
+        }
         model.upsert(new)
     }
 }
