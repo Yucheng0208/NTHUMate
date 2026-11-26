@@ -20,6 +20,7 @@ enum SharedStorage {
         static let bikeStations = "bike.stations.v1"           // [BikeStation]
         static let bikeStationsDate = "bike.stationsDate.v1"
         static let bikePins = "bike.pins.v1"                   // [String] station keys
+        static let talks = "talks.v1"                          // [DepartmentTalk] for the chosen department
     }
 
     // MARK: Bike share
@@ -33,6 +34,11 @@ enum SharedStorage {
 
     static func loadBikePins() -> [String] { load([String].self, Key.bikePins) ?? [] }
     static func saveBikePins(_ v: [String]) { save(v, Key.bikePins) }
+
+    // MARK: Department talks (for widgets)
+
+    static func loadTalks() -> [DepartmentTalk] { load([DepartmentTalk].self, Key.talks) ?? [] }
+    static func saveTalks(_ v: [DepartmentTalk]) { save(v, Key.talks) }
 
     // MARK: City / intercity buses
 

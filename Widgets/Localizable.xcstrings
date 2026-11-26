@@ -1,0 +1,326 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Bus": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公車"
+          }
+        }
+      }
+    },
+    "Bus line": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路線"
+          }
+        }
+      }
+    },
+    "Campus shuttle": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校內公車"
+          }
+        }
+      }
+    },
+    "Campus shuttle (all)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校園公車（全部）"
+          }
+        }
+      }
+    },
+    "Classes & Transit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "課程＋交通"
+          }
+        }
+      }
+    },
+    "Department talks": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系所演講"
+          }
+        }
+      }
+    },
+    "Direction": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向"
+          }
+        }
+      }
+    },
+    "Gate buses (pinned)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校外公車（釘選）"
+          }
+        }
+      }
+    },
+    "Green Line": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "綠線"
+          }
+        }
+      }
+    },
+    "Line": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路線"
+          }
+        }
+      }
+    },
+    "My Campus": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的校園"
+          }
+        }
+      }
+    },
+    "Nanda Route 1": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "南大區間車 1 號"
+          }
+        }
+      }
+    },
+    "Nanda Route 2": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "南大區間車 2 號"
+          }
+        }
+      }
+    },
+    "Nanda shuttle (all)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "南大區間車（全部）"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不顯示"
+          }
+        }
+      }
+    },
+    "Pick the sections to show and their order.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自己選擇要顯示的區塊與排列順序。"
+          }
+        }
+      }
+    },
+    "Red Line": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紅線"
+          }
+        }
+      }
+    },
+    "Schedule": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行事曆"
+          }
+        }
+      }
+    },
+    "Section": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "區塊"
+          }
+        }
+      }
+    },
+    "Section 1": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 1 區"
+          }
+        }
+      }
+    },
+    "Section 2": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 2 區"
+          }
+        }
+      }
+    },
+    "Section 3 (large)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 3 區（大尺寸）"
+          }
+        }
+      }
+    },
+    "Section 4 (large)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 4 區（大尺寸）"
+          }
+        }
+      }
+    },
+    "Show pinned gate buses (large)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示釘選的校門口公車（大尺寸）"
+          }
+        }
+      }
+    },
+    "Shuttle direction": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校內公車方向"
+          }
+        }
+      }
+    },
+    "Shuttle line": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校內公車路線"
+          }
+        }
+      }
+    },
+    "Timetable": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "課表"
+          }
+        }
+      }
+    },
+    "To Main Gate / Main Campus": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "往北校門／校本部"
+          }
+        }
+      }
+    },
+    "To TSMC Bldg. / Nanda": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "往台積館／南大校區"
+          }
+        }
+      }
+    },
+    "Upcoming NTHU shuttle departures.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下來的清華校園公車班次。"
+          }
+        }
+      }
+    },
+    "YouBike": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouBike"
+          }
+        }
+      }
+    },
+    "Your next class with upcoming shuttles and pinned buses.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一堂課、接下來的校園公車與釘選的校門口公車。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

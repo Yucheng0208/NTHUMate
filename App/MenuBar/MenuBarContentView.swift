@@ -2,12 +2,13 @@ import SwiftUI
 
 /// Sections the user can show, hide and reorder in the menu bar panel.
 enum MenuBarSection: String, CaseIterable, Identifiable {
-    case classes, campusBus, gateBus, youbike, laundry, libraryBooking, events, weather
+    case classes, talks, campusBus, gateBus, youbike, laundry, libraryBooking, events, weather
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .classes: return tr("今日課程", "Today's classes")
+        case .talks: return tr("系所演講", "Department talks")
         case .campusBus: return tr("校園公車", "Campus shuttle")
         case .gateBus: return tr("校門口公車（釘選）", "Gate buses (pinned)")
         case .youbike: return "YouBike"
@@ -21,6 +22,7 @@ enum MenuBarSection: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .classes: return "graduationcap"
+        case .talks: return "person.wave.2"
         case .campusBus: return "bus.fill"
         case .gateBus: return "bus.doubledecker"
         case .youbike: return "bicycle"
@@ -168,6 +170,7 @@ struct MenuBarContentView: View {
     private func view(for section: MenuBarSection, now: Date) -> some View {
         switch section {
         case .classes: classSection(now)
+        case .talks: talkSection(now)
         case .campusBus: busSection(now)
         case .gateBus: gateSection(now)
         case .youbike: bikeSection
@@ -209,6 +212,24 @@ struct MenuBarContentView: View {
                     .font(.caption.weight(.semibold)).foregroundStyle(.orange).padding(.top, 2)
                 ForEach(talks.prefix(3)) { TalkRow(talk: $0, now: now, compact: true) }
             }
+        }
+        .task(id: myDept) { await campus.refreshTalks(department: myDept) }
+    }
+
+    @ViewBuilder
+    private func talkSection(_ now: Date) -> some View {
+        let upcoming = campus.talks.filter { $0.isUpcoming(now) }
+            .sorted { ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture) }
+        VStack(alignment: .leading, spacing: 8) {
+            header(.talks, upcoming.isEmpty ? nil : tr("系所演講 · \(upcoming.count) 場", "Department talks · \(upcoming.count)"))
+            if myDept.isEmpty {
+                Text(tr("在課表頁的「系所演講」選擇你的系所", "Choose your department under Department talks on the Timetable page"))
+                    .font(.callout).foregroundStyle(.secondary)
+            } else if upcoming.isEmpty {
+                Text(campus.talksLoading ? tr("載入中…", "Loading…") : tr("近期沒有演講", "No upcoming talks"))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            ForEach(upcoming.prefix(3)) { TalkRow(talk: $0, now: now, compact: true) }
         }
         .task(id: myDept) { await campus.refreshTalks(department: myDept) }
     }

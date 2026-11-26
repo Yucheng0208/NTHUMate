@@ -2,42 +2,44 @@ import SwiftUI
 import WidgetKit
 import AppIntents
 
-// MARK: - 我的校園: one widget, sections chosen by the user (校內公車、校外公車、YouBike、行事曆、課表)
+// MARK: - 我的校園: one widget, sections chosen by the user (校內公車、校外公車、YouBike、行事曆、課表、系所演講)
+// Strings in the Edit Widget screen are English keys translated in Widgets/Localizable.xcstrings.
 
 enum CampusSectionOption: String, AppEnum {
-    case none, campusBus, gateBus, youbike, schedule, timetable
+    case none, campusBus, gateBus, youbike, schedule, timetable, talks
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "區塊 Section"
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Section"
     static var caseDisplayRepresentations: [CampusSectionOption: DisplayRepresentation] = [
-        .none: "不顯示 (None)",
-        .campusBus: "校內公車 (Campus shuttle)",
-        .gateBus: "校外公車・釘選 (Gate buses, pinned)",
+        .none: "None",
+        .campusBus: "Campus shuttle",
+        .gateBus: "Gate buses (pinned)",
         .youbike: "YouBike",
-        .schedule: "行事曆 (Schedule)",
-        .timetable: "課表 (Timetable)",
+        .schedule: "Schedule",
+        .timetable: "Timetable",
+        .talks: "Department talks",
     ]
 }
 
 struct MyCampusWidgetIntent: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "我的校園 My Campus"
-    static var description = IntentDescription("自己選要顯示的區塊與順序。Pick the sections to show and their order.")
+    static var title: LocalizedStringResource = "My Campus"
+    static var description = IntentDescription("Pick the sections to show and their order.")
 
-    @Parameter(title: "第 1 區 (Section 1)", default: .campusBus)
+    @Parameter(title: "Section 1", default: .timetable)
     var slot1: CampusSectionOption
 
-    @Parameter(title: "第 2 區 (Section 2)", default: .gateBus)
+    @Parameter(title: "Section 2", default: .campusBus)
     var slot2: CampusSectionOption
 
-    @Parameter(title: "第 3 區・大尺寸 (Section 3, large)", default: .youbike)
+    @Parameter(title: "Section 3 (large)", default: .talks)
     var slot3: CampusSectionOption
 
-    @Parameter(title: "第 4 區・大尺寸 (Section 4, large)", default: .timetable)
+    @Parameter(title: "Section 4 (large)", default: .schedule)
     var slot4: CampusSectionOption
 
-    @Parameter(title: "校內公車路線 (Shuttle line)", default: .allCampus)
+    @Parameter(title: "Shuttle line", default: .allCampus)
     var busLine: BusLineOption
 
-    @Parameter(title: "校內公車方向 (Shuttle direction)", default: .up)
+    @Parameter(title: "Shuttle direction", default: .up)
     var busDirection: BusDirectionOption
 
     init() {}
@@ -62,6 +64,7 @@ struct MyCampusEntry: TimelineEntry {
     let bikesPinned: Bool
     let events: [SchoolEvent]
     let classes: [TimetableEntry]
+    let talks: [DepartmentTalk]
     let settings: AppSettings
     var appDataVisible: Bool = SharedStorage.appHasWrittenData
 }
@@ -152,7 +155,10 @@ struct MyCampusProvider: AppIntentTimelineProvider {
                              cityBuses: live.cityBuses, hasPins: live.hasPins,
                              bikes: live.bikes, bikesPinned: live.bikesPinned,
                              events: SchoolEvent.upcoming(SharedStorage.allEvents(), from: date, limit: 10),
-                             classes: SharedStorage.activeEntries(settings: settings), settings: settings)
+                             classes: SharedStorage.activeEntries(settings: settings),
+                             talks: SharedStorage.loadTalks().filter { $0.isUpcoming(date) }
+                                .sorted { ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture) },
+                             settings: settings)
     }
 }
 
@@ -237,7 +243,7 @@ struct MyCampusWidgetView: View {
         case .gateBus: return "transit"
         case .youbike: return "youbike"
         case .schedule: return "schedule"
-        case .timetable: return "timetable"
+        case .timetable, .talks: return "timetable"
         case .none: return ""
         }
     }
@@ -250,6 +256,7 @@ struct MyCampusWidgetView: View {
         case .youbike: youbike
         case .schedule: schedule
         case .timetable: timetable
+        case .talks: talks
         case .none: EmptyView()
         }
     }
@@ -360,6 +367,36 @@ struct MyCampusWidgetView: View {
         return "\(c.month ?? 0)/\(c.day ?? 0)"
     }
 
+    // MARK: 系所演講
+
+    @ViewBuilder
+    private var talks: some View {
+        WidgetHeader(icon: "person.wave.2", title: tr("系所演講", "Department talks"),
+                     trailing: entry.talks.isEmpty ? nil : tr("\(entry.talks.count) 場", "\(entry.talks.count)"),
+                     color: .orange)
+        if entry.talks.isEmpty {
+            note(SharedStorage.loadTalks().isEmpty ? tr("在 App 課表頁的「系所演講」選擇系所", "Choose a department under Department talks in the app")
+                                                   : tr("近期沒有演講", "No upcoming talks"))
+        }
+        ForEach(entry.talks.prefix(rows)) { t in
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(talkDate(t)).font(.caption2.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(t.isOn(entry.date) ? Color.orange : .secondary)
+                    .frame(minWidth: 30, alignment: .leading)
+                Text(t.title).font(.caption).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func talkDate(_ t: DepartmentTalk) -> String {
+        guard let day = t.day else { return "—" }
+        let time = t.start.map { " " + clockString(fromMinutes: $0) } ?? ""
+        if t.isOn(entry.date) { return tr("今天", "Today") + time }
+        let c = AppConstants.campusCalendar.dateComponents([.month, .day], from: day)
+        return "\(c.month ?? 0)/\(c.day ?? 0)" + (family == .systemLarge ? time : "")
+    }
+
     // MARK: 課表
 
     @ViewBuilder
@@ -407,8 +444,8 @@ struct MyCampusWidget: Widget {
             MyCampusWidgetView(entry: entry)
         }
         .configurationDisplayName(tr("我的校園", "My Campus"))
-        .description(tr("自己選配校內公車、校外公車、YouBike、行事曆、課表與排列順序。按右鍵 → 編輯小工具即可更改。",
-                        "Mix campus shuttle, gate buses, YouBike, schedule and timetable in the order you like. Right-click → Edit Widget to change."))
+        .description(tr("自己選配課表、系所演講、行事曆、校內公車、校外公車、YouBike 與排列順序。按右鍵 → 編輯小工具即可更改。",
+                        "Mix timetable, talks, schedule, campus shuttle, gate buses and YouBike in the order you like. Right-click → Edit Widget to change."))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

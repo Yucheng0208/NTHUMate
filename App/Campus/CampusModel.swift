@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 /// Live campus information: library seats, sports venues, weather, announcements, dining, laundry.
 @MainActor
@@ -84,7 +87,7 @@ final class CampusModel: ObservableObject {
     /// Builds `talks` from the department's announcement sources (and its college's). Times and places come
     /// from the announcement title, or from the announcement page when the title doesn't say.
     func refreshTalks(department: String, force: Bool = false) async {
-        guard !department.isEmpty else { talks = []; talksDepartment = ""; return }
+        guard !department.isEmpty else { talks = []; talksDepartment = ""; shareTalks([]); return }
         if announcements == nil || force { await loadAnnouncementsOnce() }
         guard let ann = announcements else { return }
         if !force, department == talksDepartment, talksBuiltFrom == ann.articles.count,
@@ -150,7 +153,17 @@ final class CampusModel: ObservableObject {
             })
         }
         archive(talks, for: department)
+        shareTalks(talks)
         talksUpdated = .now
+    }
+
+    /// Hands the talk list to the widgets, refreshing them only when it changed.
+    private func shareTalks(_ list: [DepartmentTalk]) {
+        guard list != SharedStorage.loadTalks() else { return }
+        SharedStorage.saveTalks(list)
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: "MyCampusWidget")
+        #endif
     }
 
     // MARK: Talk history (per department, one year)
